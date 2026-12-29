@@ -15,5 +15,6 @@ const Icon=(()=>{const D={
  schraege:'M3 21V13L13 4h8v17zM3 13h4M13 4v3M13 10v3M13 16v3',haus:'M3 21V10l9-7 9 7v11zM3 15h18M12 15v6M9 15v-4h6v4',join:'M2 5h7v14H2M22 5h-7v14h7M9 12h6',stock:'M4 8l8-4 8 4-8 4zM4 13l8 4 8-4M4 17.500l8 4 8-4',ghost:'M3 3h12v12H3zM9 18v3h12V9h-3',
  dose:'M3 21h18M5 21a7 7 0 0 1 14 0M12 14V5M7 5h10',schalter:'M12 14.500a3 3 0 1 0 .1 0M14 15L20 5l-4-2',heiz:'M3 7h18v11H3zM7.500 7v11M12 7v11M16.500 7v11M6 18v3M18 18v3',geraet:'M4 3h16v18H4zM4 9h16M8 6h.1M12 12.500a3 3 0 1 0 .1 0',
  dreh:'M20 5v5h-5M20 10a8.500 8.500 0 1 0 .5 5',spiegel:'M12 3v3M12 9v3M12 15v3M9 7L3 17h6zM15 7l6 10h-6z',
+ notiz:'M3 4h18v12H11l-5 5v-5H3zM7 8.500h10M7 12h6',
  rect:'M3 6h18v12H3z',ell:'M4 4h8v7h8v9H4z',nische:'M3 5h18v14h-6v-4H9v4H3z',schraeg:'M3 5h12l6 6v8H3z'};
 return(n,s=22)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n==='more'?3.2:1.7}" stroke-linecap="${n==='more'?'round':'square'}" stroke-linejoin="miter" aria-hidden="true"><path d="${D[n]}"/></svg>`})();

@@ -15,7 +15,7 @@ function row(e,X){const J={};let r;
  if(e.t==='m'){const dx=X[2*e.a]-X[2*e.b],dy=X[2*e.a+1]-X[2*e.b+1],d=hyp(dx,dy)||1e-6;r=(d-e.v)/SM;J[2*e.a]=dx/d/SM;J[2*e.a+1]=dy/d/SM;J[2*e.b]=-dx/d/SM;J[2*e.b+1]=-dy/d/SM}
  else if(e.t==='e'){r=(X[2*e.b+e.o]-X[2*e.a+e.o]-e.v)/e.s;J[2*e.b+e.o]=1/e.s;J[2*e.a+e.o]=-1/e.s}
  else if(e.t==='g'){const d=e.m-((X[2*e.b]-X[2*e.a])*e.u[0]+(X[2*e.b+1]-X[2*e.a+1])*e.u[1]);if(d>0){r=d/2;J[2*e.b]=-e.u[0]/2;J[2*e.b+1]=-e.u[1]/2;J[2*e.a]=e.u[0]/2;J[2*e.a+1]=e.u[1]/2}else r=0}
- else if(e.t==='p'){r=(X[e.c]-e.v)/3;J[e.c]=1/3}
+ else if(e.t==='p'){const w=e.s||3;r=(X[e.c]-e.v)/w;J[e.c]=1/w}
  else if(e.t==='h'||e.t==='v'){const o=e.t==='h'?1:0;r=(X[2*e.a+o]-X[2*e.b+o])/SR;J[2*e.a+o]=1/SR;J[2*e.b+o]=-1/SR}
  else{const f=e.t==='l'?()=>{const dx=X[2*e.b]-X[2*e.a],dy=X[2*e.b+1]-X[2*e.a+1];return(dx*(X[2*e.i+1]-X[2*e.a+1])-dy*(X[2*e.i]-X[2*e.a]))/(hyp(dx,dy)||1e-6)/SR}:()=>{const ux=X[2*e.a]-X[2*e.i],uy=X[2*e.a+1]-X[2*e.i+1],wx=X[2*e.b]-X[2*e.i],wy=X[2*e.b+1]-X[2*e.i+1],U=hyp(ux,uy)||1e-6,W=hyp(wx,wy)||1e-6;return(ux*wx+uy*wy)/Math.max(U,W)/SR};
   r=f();for(const c of[2*e.a,2*e.a+1,2*e.i,2*e.i+1,2*e.b,2*e.b+1]){const h=1e-3,s=X[c];X[c]=s+h;const p=f();X[c]=s-h;const q=f();X[c]=s;J[c]=(p-q)/(2*h)}}
@@ -40,7 +40,8 @@ function fit(room){const p=room.pts,n=p.length,sk=room.sk;if(!sk||p.some(q=>!sk[
  const pre=[];for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){const l=d(a,b);if(l<1e-6)continue;const wall=b===a+1||a===0&&b===n-1,m=wall&&room.ms.find(m=>same(m,p[a].id,p[b].id)),g=m?m.v/l:f,s=(wall?.3:1.5)*l*g;
   for(const o of[0,1])pre.push({t:'e',a,b,o,v:(K[b][o]-K[a][o])*g,s});
   if(wall)pre.push({t:'g',a,b,u:[(K[b][0]-K[a][0])/l,(K[b][1]-K[a][1])/l],m:m?m.v*.5:Math.max(2,.12*l*f)})}
- const S=solve(room,{pre,start:K.flatMap(k=>[k[0]*f,k[1]*f])});const Z=solve(room,{start:S.X});Z.f=f;return Z}
+ const S=solve(room,{pre,start:K.flatMap(k=>[k[0]*f,k[1]*f])});// schwache Bindung an die eingepasste Lage, sonst wandern freie Ecken wegen Zehntelmillimetern im Ausgleich
+ const Z=solve(room,{start:S.X,pre:S.X.map((v,c)=>({t:'p',c,v,s:30}))});Z.f=f;return Z}
 // Wände, die gegenüber der Zeichnung umgeklappt sind
 function flips(room,X){const p=room.pts,sk=room.sk,n=p.length;if(!sk)return[];const r=[];p.forEach((q,a)=>{const b=(a+1)%n,k=sk[q.id],l=sk[p[b].id];if(k&&l&&(X[2*b]-X[2*a])*(l[0]-k[0])+(X[2*b+1]-X[2*a+1])*(l[1]-k[1])<0&&dist(X,a,b)>1)r.push(a)});return r}
 const dist=(X,a,b)=>hyp(X[2*a]-X[2*b],X[2*a+1]-X[2*b+1]);
