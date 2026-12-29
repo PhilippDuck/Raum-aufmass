@@ -18,5 +18,6 @@ const Icon=(()=>{const D={
  notiz:'M3 4h18v12H11l-5 5v-5H3zM7 8.500h10M7 12h6',
  verlauf:'M4 5v5h5M4.500 10a8.500 8.500 0 1 1-.5 4M12 7.500V13l4 2',
  gleich:'M3 7h18M3 17h18M11 4l2 6M10 14l2 6M12.500 14l2 6',
+ ziel:'M12 6a6 6 0 1 0 .1 0M12 2v6M12 16v6M2 12h6M16 12h6',
  rect:'M3 6h18v12H3z',ell:'M4 4h8v7h8v9H4z',nische:'M3 5h18v14h-6v-4H9v4H3z',schraeg:'M3 5h12l6 6v8H3z'};
 return(n,s=22)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n==='more'?3.2:1.7}" stroke-linecap="${n==='more'?'round':'square'}" stroke-linejoin="miter" aria-hidden="true"><path d="${D[n]}"/></svg>`})();
