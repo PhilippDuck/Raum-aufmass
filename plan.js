@@ -23,7 +23,7 @@ function shape(r,b){const q=b.p.map(id=>r.pts[ix(r,id)]);if(q.some(p=>!p))return
  o.forEach((e,i)=>{const g=o[(i+1)%4];if(adj(r,e.id,g.id))w=w||hyp(e.p.x-g.p.x,e.p.y-g.p.y);else if(!cut)cut={a:e.id,b:g.id}});return{P:o.map(e=>[e.p.x,e.p.y]),cut,w}}
 function inside(P,x,y){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>y)!==(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c}
 // Punkt mit dem größten Wandabstand, dort steht der Name
-function label(P){const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;let best=[x0+w/2,y0+h/2,0];
- for(let i=1;i<16;i++)for(let j=1;j<16;j++){const x=x0+w*i/16,y=y0+h*j/16;if(!inside(P,x,y))continue;let d=1e9;for(let a=0,b=P.length-1;a<P.length;b=a++){const[ax,ay]=P[a],[bx,by]=P[b],l=(bx-ax)**2+(by-ay)**2||1,t=Math.max(0,Math.min(1,((x-ax)*(bx-ax)+(y-ay)*(by-ay))/l));d=Math.min(d,hyp(ax+t*(bx-ax)-x,(ay+t*(by-ay)-y)*1.6))}if(d>best[2])best=[x,y,d]}return best}
+function label(P,frei=[]){const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;let best=[x0+w/2,y0+h/2,0];
+ for(let i=1;i<16;i++)for(let j=1;j<16;j++){const x=x0+w*i/16,y=y0+h*j/16;if(!inside(P,x,y)||frei.some(h=>inside(h,x,y)))continue;let d=1e9;for(const H of[P,...frei])for(let a=0,b=H.length-1;a<H.length;b=a++){const[ax,ay]=H[a],[bx,by]=H[b],l=(bx-ax)**2+(by-ay)**2||1,t=Math.max(0,Math.min(1,((x-ax)*(bx-ax)+(y-ay)*(by-ay))/l));d=Math.min(d,hyp(ax+t*(bx-ax)-x,(ay+t*(by-ay)-y)*1.6))}if(d>best[2])best=[x,y,d]}return best}
 return{faces,foot,ends,shape,label,inside,adj}})();
 if(typeof module!=='undefined')module.exports=Plan;
