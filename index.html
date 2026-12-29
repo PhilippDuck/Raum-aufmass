@@ -62,21 +62,21 @@ button[aria-pressed=true],.rw button[aria-expanded=true]{background:var(--ink);c
 .pad button{display:grid;place-items:center}.pad .n0{grid-column:span 2}.pad .f{font-size:15px;line-height:1.1}
 .pan{max-height:118px}.red{color:var(--bad);border-color:var(--bad)}.pk{display:grid;gap:8px;align-content:start}.pk p{margin:4px 2px;font:400 18px var(--hand)}.pk .ab{display:flex;flex-wrap:wrap;gap:6px;overflow:auto}.pk .ab button{min-width:46px}
 .korb{padding:0 2px}.korb summary{min-height:44px;line-height:44px;color:var(--mut);cursor:pointer}.korb .it{margin-bottom:6px}#list .korb button{display:block;width:auto;min-height:44px;padding:0 12px;border-left-width:1.4px;border-left-color:var(--ink);background:var(--fill)}
-.cv{position:relative}.rd{position:absolute;right:8px;bottom:8px;width:44px;height:44px;padding:0;display:grid;place-items:center;background:var(--fill);border:1.4px solid var(--ink);z-index:2}.rd[hidden]{display:none}.rd.an{background:var(--ink);color:#fff}
+.cv{position:relative}.rd{position:absolute;right:8px;bottom:8px;width:44px;height:44px;padding:0;display:grid;place-items:center;background:var(--fill);border:1.4px solid var(--ink);z-index:2}.rd[hidden]{display:none}.rd.kp{bottom:58px}.rd.an{background:var(--ink);color:#fff}
 #nt{display:block;width:100%;box-sizing:border-box;font:400 17px/1.3 var(--hand);padding:8px 10px;margin-bottom:6px;border:1.4px solid var(--ink);background:#fff3b8;color:var(--ink);resize:none;border-radius:0}
 #plname{flex:1;border-left:1.4px solid var(--ink);font:400 20px/44px var(--hand);padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#plundo[aria-disabled=true]{color:#b9b7ad}#pfl{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.sheet .st{font-size:15px;margin:0 2px 6px;font-weight:600;display:flex;gap:6px}
 .wahl{display:flex;gap:6px;align-items:center;margin-bottom:6px}.wahl span{flex:0 0 62px}.wahl button{flex:1;padding:0 4px}.hin{margin:0 2px 6px;font:400 18px var(--hand)}
 .two button{display:flex;align-items:center;justify-content:center;gap:8px}
 </style>
 <header><button id="back" data-i="back" aria-label="Zurück zum Projekt"></button><input id="name" aria-label="Raumname" autocomplete="off" maxlength="40"><div id="tools" class="tools"><button id="undo" data-i="undo" aria-label="Rückgängig"></button><button id="nb" data-i="notiz" aria-pressed="false" aria-label="Notiz setzen"></button><button id="lupe" data-i="lupe" aria-pressed="false" aria-label="Lupe"></button><button id="fit" data-i="fit" aria-label="Einpassen" hidden></button><button id="zout" data-i="minus" aria-label="Verkleinern"></button><button id="zin" data-i="plus" aria-label="Vergrößern"></button></div></header>
-<div id="cv" class="cv"><button id="rd" class="rd" data-i="dreh" aria-label="Zeichnung um 90 Grad drehen"></button><svg id="svg" role="img" aria-label="Skizze des Raums"></svg></div>
+<div id="cv" class="cv"><button class="rd kp" data-i="mit" aria-pressed="false" aria-label="Mitdrehen mit Kompass"></button><button id="rd" class="rd" data-i="dreh" aria-label="Zeichnung um 90 Grad drehen"></button><svg id="svg" role="img" aria-label="Skizze des Raums"></svg></div>
 <div id="msg" class="msg" aria-live="polite"></div>
 <div id="sheet" class="sheet"></div>
 <div id="tabs" class="tabs" role="tablist"><button role="tab" data-t="mess" data-i="mess">Messen</button><button role="tab" data-t="check" data-i="check">Prüfen</button><button role="tab" data-t="open" data-i="open">Einbauten</button><button role="tab" data-t="room" data-i="room">Raum</button></div>
 </div>
 <div class="app blatt" id="plan" hidden>
 <header><button id="plback" data-i="back" aria-label="Zurück zum Projekt"></button><b id="plname"></b><div class="tools"><button id="plundo" data-i="undo" aria-label="Rückgängig"></button><button id="plfit" data-i="fit" aria-label="Einpassen" hidden></button><button id="plout" data-i="minus" aria-label="Verkleinern"></button><button id="plin" data-i="plus" aria-label="Vergrößern"></button></div></header>
-<div class="cv"><button id="prd" class="rd" data-i="dreh" aria-label="Grundriss um 90 Grad drehen"></button><svg id="ps" role="img" aria-label="Grundriss des Stockwerks"></svg></div>
+<div class="cv"><button class="rd kp" data-i="mit" aria-pressed="false" aria-label="Mitdrehen mit Kompass"></button><button id="prd" class="rd" data-i="dreh" aria-label="Grundriss um 90 Grad drehen"></button><svg id="ps" role="img" aria-label="Grundriss des Stockwerks"></svg></div>
 <div id="pmsg" class="msg" aria-live="polite"></div><div id="psh" class="sheet"></div><div id="pfl" class="tabs" role="tablist"></div>
 </div>
 <script src="solver.js"></script><script src="plan.js"></script><script src="haus.js"></script><script src="icons.js"></script>
@@ -147,7 +147,7 @@ $('pback').onclick=()=>{Pj=null;pask=false;lastDel=null;home()};
 $('pname').oninput=e=>{const p={...proj(Pj),name:e.target.value};delete p.deleted;save(p)};$('pname').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('pdel').onclick=()=>{const n=inP(Pj).length;pask=!pask;$('pask').querySelector('span').textContent=n?`Projekt mit ${mz(n,'Messung','Messungen')} löschen?`:'Dieses Projekt löschen?';home()};
 $('pno').onclick=()=>{pask=false;home()};$('pyes').onclick=()=>{pask=false;lastDel=Pj;save({...proj(Pj),deleted:true});Pj=null;home()};
-function open(id){pz=null;pzCam=0;nid=null;nm=false;R=store.rooms[id];Pj=pid(R);store.pj=Pj;pask=false;tab='mess';tg=null;buf='';warn=null;pick=sel=null;mul=[];rw=pan=mode=ed=bw=null;norm(R);skip=new Set();zoom=false;cam=null;hist=HI[id]=HI[id]||[];FU[id]=FU[id]||[];hLaden(id);if(R.closed&&R.ms.length&&R.av!==2){apply();R.av=2;save()}$('home').hidden=$('plan').hidden=true;$('room').hidden=false;$('name').value=R.name||'';run();if(store.mit&&R.closed)mitStart(true)}
+function open(id){pz=null;pzCam=0;nid=null;nm=false;R=store.rooms[id];Pj=pid(R);store.pj=Pj;pask=false;tab='mess';tg=null;buf='';warn=null;pick=sel=null;mul=[];rw=pan=mode=ed=bw=null;norm(R);skip=new Set();zoom=false;cam=null;hist=HI[id]=HI[id]||[];FU[id]=FU[id]||[];hLaden(id);if(R.closed&&R.ms.length&&R.av!==2){apply();R.av=2;save()}$('home').hidden=$('plan').hidden=true;$('room').hidden=false;$('name').value=R.name||'';run();if(R.closed)mitAnsicht()}
 $('new').onclick=()=>{lastDel=null;pask=false;if(!Pj){const p={id:'p'+uid(),kind:'projekt',name:'Projekt '+(projekte().length+1)};save(p);Pj=p.id;home();$('pname').focus();$('pname').select();return}const r={id:uid(),pid:Pj,name:'Raum '+(inP(Pj).length+1),h:null,pts:[],ms:[],ops:[],rules:[],beams:[],cuts:[],areas:[],closed:false};store.rooms[r.id]=r;save(r);open(r.id)};
 let vonPlan=false;$('back').onclick=()=>{notizZu();if(R&&gCommit())return;neuR=false;if(R&&!R.pts.length){R.deleted=true;save()}if(vonPlan){vonPlan=false;R=null;return planAuf()}home()};
 $('name').oninput=e=>{R.name=e.target.value;save()};$('name').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
@@ -186,23 +186,33 @@ const run0=()=>{A=Solver.analyse(R,skip);F=Plan.faces(R)};
 // R.nord = Himmelsrichtung, in die die ungedrehte Zeichnung nach oben zeigt. Oben bleibt die Blickrichtung.
 let gy=null;
 const wk=d=>((d%360)+540)%360-180;
+const imPlan=()=>!$('plan').hidden,meld=(t,c)=>imPlan()?PT(t,c===1?'bad':''):say(t,c),aDr=()=>imPlan()?proj(Pj)?.dr||0:R?.dr||0,aDreh=k=>imPlan()?drehP(k):drehR(k);
+const kpAn=v=>document.querySelectorAll('.kp').forEach(b=>{b.classList.toggle('an',v);b.setAttribute('aria-pressed',v)});
+// neue Ansicht: Richtung dafür neu bestimmen, Sensor läuft weiter
+function mitAnsicht(){if(gy){gy.nord=null;gy.t=0;gy.still=true}else if(store.mit)mitStart(true)}
 function blick(e){if(!gy||e.alpha==null||gy.abs&&!e.absolute&&e.type!=='deviceorientationabsolute')return;const q=Math.PI/180,a=e.alpha*q,b=(e.beta||0)*q,c=(e.gamma||0)*q,x=-Math.sin(a)*Math.cos(b)-Math.cos(a)*Math.sin(c)-Math.sin(a)*Math.sin(b)*Math.cos(c),y=Math.cos(a)*Math.cos(b)-Math.sin(a)*Math.sin(c)+Math.cos(a)*Math.sin(b)*Math.cos(c);if(Math.hypot(x,y)<.2)return;
  const h=Math.atan2(x,y)/q,jetzt=Date.now();gy.t0=gy.t0||jetzt;
  // Kompass: Mittel der ersten brauchbaren Werte als fester Versatz zum Lagesensor
  if(gy.off==null){if(gy.abs)gy.off=0;else if(e.webkitCompassHeading>=0&&!(e.webkitCompassAccuracy<0)){const o=(e.webkitCompassHeading+e.alpha)*q;gy.s+=Math.sin(o);gy.c+=Math.cos(o);if(++gy.n>=8)gy.off=Math.atan2(gy.s,gy.c)/q}
   if(gy.off==null){if(jetzt-gy.t0<1200)return;gy.off=0;gy.ohne=true}}
- gy.h=h+gy.off;const dr=R?.dr||0;if(!R?.closed)return;
- if(gy.nord==null){const n=gy.ohne?null:nordVon(R);if(n==null){merke();if(!gy.still)say(gy.ohne?'Dreht sich jetzt mit dir. Einen Kompass meldet das Gerät nicht, nach dem Öffnen einmal neu einstellen.':'Richtung gemerkt. Beim nächsten Öffnen dreht sich die Zeichnung von selbst passend.',2);return}gy.nord=n;gy.neu=true}
- const d=wk(gy.nord-gy.h-dr*90);if(Math.abs(d)<(gy.neu?46:58)){gy.t=0;gy.neu=false;return}if(!gy.t){gy.t=jetzt;return}if(jetzt-gy.t<(gy.neu?0:350)||drag||fing.size)return;gy.t=0;gy.neu=false;drehR(Math.round(d/90))}
+ gy.h=h+gy.off;const P=imPlan(),dr=aDr();if(!P&&!R?.closed)return;
+ if(gy.nord==null){const n=gy.ohne?null:P?nordPlan():nordVon(R);if(n==null){if(P&&gy.still&&!gy.ohne){gy.nord=NaN;PT('Richtung noch unbekannt. Drehpfeil tippen, bis der Grundriss passt.');return}merke();if(!gy.still)meld(gy.ohne?'Dreht sich jetzt mit dir. Einen Kompass meldet das Gerät nicht, nach dem Öffnen einmal neu einstellen.':'Richtung gemerkt. Beim nächsten Öffnen dreht sich die Zeichnung von selbst passend.',2);return}gy.nord=n;gy.neu=true}
+ if(isNaN(gy.nord))return;const d=wk(gy.nord-gy.h-dr*90);if(Math.abs(d)<(gy.neu?46:58)){gy.t=0;gy.neu=false;return}if(!gy.t){gy.t=jetzt;return}if(jetzt-gy.t<(gy.neu?0:350)||drag||fing.size||pFing())return;gy.t=0;gy.neu=false;aDreh(Math.round(d/90))}
 // aktuelle Lage der Zeichnung gilt als richtig
-function merke(){if(!gy||gy.h==null)return;gy.nord=((gy.h+(R.dr||0)*90)%360+360)%360;gy.t=0;if(!gy.ohne){R.nord=Math.round(gy.nord);save()}}
+function merke(){if(!gy||gy.h==null)return;gy.nord=((gy.h+aDr()*90)%360+360)%360;gy.t=0;if(gy.ohne)return;if(!imPlan()){R.nord=Math.round(gy.nord);return save()}
+ // im Grundriss: an die Räume weitergeben, damit beides zusammenpasst
+ const L=planLage(),g=L.g;if(!g)return;const mit0=L.q.filter(x=>g.includes(x.id)),z=mit0.filter(x=>x.nord!=null);for(const x of z.length?z:mit0.slice(0,1))save({...store.rooms[x.id],nord:((Math.round(gy.nord+L.w(x))%360)+360)%360})}
+function planLage(){const q=PR(),Z=Haus.setzen(q,joins()),n=g=>g.filter(id=>q.find(x=>x.id===id).fl===pl).length,G=Z.G.filter(g=>n(g)),hat=g=>g.some(id=>q.find(x=>x.id===id).nord!=null);G.sort((a,b)=>n(b)-n(a));return{q,g:G.find(hat)||G[0],w:x=>Z.T.get(x.id).g*180/Math.PI+(x.dr||0)*90}}
+function nordPlan(){const{q,g,w}=planLage(),a=g&&q.find(x=>x.nord!=null&&g.includes(x.id));return a?a.nord-w(a):null}
+// Grundriss drehen, herangezoomte Stelle bleibt in der Mitte
+function drehP(k){k=((k%4)+4)%4;const p=proj(Pj);if(!k||!p)return;const r=PQ()[0],T=r&&PZ.T.get(r.id);let m=null;if(pcam&&T){const x=pcam[0]+pv[2]/2-T.x,y=pcam[1]+pv[3]/2-T.y,c=Math.cos(T.g),s=Math.sin(T.g);m=[x*c+y*s,-x*s+y*c]}const w=pcam&&pcam[2],hoch=pv[3];save({...p,dr:((p.dr||0)+k)%4});pcam=null;planDraw();if(m){const c=Haus.auf(PZ.T.get(r.id),m[0],m[1]);pcam=[c.x-w/2,c.y-hoch/2,w];planView();planPaint()}}
 // eigene Richtung oder die eines Raums, der im Grundriss mit diesem verbunden ist
 function nordVon(r){if(r.nord!=null)return r.nord;try{const q=inP(pid(r)).filter(x=>x.closed),Z=Haus.setzen(q,proj(pid(r)).joins||[]),g=Z.G.find(g=>g.includes(r.id)),w=x=>Z.T.get(x.id).g*180/Math.PI+(x.dr||0)*90,a=g&&q.find(x=>x.nord!=null&&g.includes(x.id));return a?a.nord-w(a)+w(r):null}catch{return null}}
-function mitAus(){if(!gy)return;for(const t of['deviceorientation','deviceorientationabsolute'])removeEventListener(t,blick);gy=null;$('rd').classList.remove('an')}
-async function mitStart(still){const D=self.DeviceOrientationEvent;let ok=!!D;try{if(D?.requestPermission)ok=await D.requestPermission()==='granted'}catch{ok=false}if(gy||still&&!R)return;if(!ok){if(!still)say('Kein Zugriff auf Kompass und Bewegung. Drehen geht mit dem Pfeil in der Zeichnung.',1);return}
- const g=gy={off:null,nord:null,s:0,c:0,n:0,t:0,still,abs:'ondeviceorientationabsolute'in self&&!D.requestPermission};addEventListener(g.abs?'deviceorientationabsolute':'deviceorientation',blick);$('rd').classList.add('an');if(!still){pan=null;draw();say('Einen Moment, der Kompass richtet sich ein.')}
- setTimeout(()=>{if(gy===g&&g.h==null){mitAus();if(!still){store.mit=false;local();draw();say('Dieses Gerät meldet keine Richtung. Nimm den Pfeil in der Zeichnung.',1)}}},3000)}
-function mitAn(){if(gy){mitAus();store.mit=false;local();draw();return say('Mitdrehen ist aus.')}store.mit=true;local();return mitStart(false)}
+function mitAus(){if(!gy)return;for(const t of['deviceorientation','deviceorientationabsolute'])removeEventListener(t,blick);gy=null;kpAn(false)}
+async function mitStart(still){const D=self.DeviceOrientationEvent;let ok=!!D;try{if(D?.requestPermission)ok=await D.requestPermission()==='granted'}catch{ok=false}if(gy||!R&&!imPlan())return;if(!ok){if(!still)meld('Kein Zugriff auf Kompass und Bewegung. Drehen geht mit dem Pfeil in der Zeichnung.',1);return}
+ const g=gy={off:null,nord:null,s:0,c:0,n:0,t:0,still,abs:'ondeviceorientationabsolute'in self&&!D.requestPermission};addEventListener(g.abs?'deviceorientationabsolute':'deviceorientation',blick);kpAn(true);if(!still)meld('Einen Moment, der Kompass richtet sich ein.')
+ setTimeout(()=>{if(gy===g&&g.h==null){mitAus();if(!still){store.mit=false;local();meld('Dieses Gerät meldet keine Richtung. Nimm den Pfeil in der Zeichnung.',1)}}},3000)}
+function mitAn(){if(gy){mitAus();store.mit=false;local();return meld('Mitdrehen ist aus.')}store.mit=true;local();return mitStart(false)}
 function setz(s){confirmDel=false;buf='';const dr=R.dr||0;Object.assign(R,JSON.parse(s));drehe(R,dr-(R.dr||0));nm=false;nid=null;tg=null;warn=null;sel=pick=null;mul=[];rw=mode=ed=halt=null;norm(R);save();run()}
 async function undo(){await hLaden(R.id);const jetzt=zst(R);let e;while((e=hist.pop())){HD.weg(R.id,[e]);if(!gleichS(e.s,jetzt))break}if(!e)return say('Kein früherer Schritt vorhanden.');const l=e.l||was(JSON.parse(e.s),JSON.parse(jetzt)),u={t:hZeit(),s:jetzt,u:1,l};FU[R.id].push(u);HD.add(R.id,u);setz(e.s);say('Rückgängig: '+(l||'letzter Schritt')+'.')}
 function redo(){const e=FU[R.id]?.pop();if(!e)return;HD.weg(R.id,[e]);const f=FU[R.id];FU[R.id]=[];hPush(R.id,zst(R),e.l);FU[R.id]=f;hist=HI[R.id];setz(e.s);say('Wiederholt: '+(e.l||'letzter Schritt')+'.')}
@@ -372,7 +382,7 @@ const kopf=(t,u,cur,n)=>`<div class="tg">${n?`<button data-c="prev" aria-label="
 // Buchstabenliste: einzeilig und nur auf Wunsch, Antippen in der Skizze geht immer
 const abc=(list,cls='')=>store.abc?`<div class="rw abc ${cls}">${list}</div>`:'';
 const abcB=t=>V(`data-c="abc" aria-expanded="${!!store.abc}"`,'abc',t),X='<button class="x" data-c="nosel" aria-label="Auswahl aufheben">'+Icon('x')+'</button>',ex=(k,t,i='list')=>V(`data-pan="${k}" aria-expanded="${pan===k}"`,i,t);
-function sheet(){const s=$('sheet');let h='';const alt=s.offsetHeight;$('undo').setAttribute('aria-disabled',!hist.length);$('tabs').hidden=!R.closed;$('lupe').hidden=!R.closed||!tg||tg.k!=='m'&&tg.k!=='o';$('lupe').setAttribute('aria-pressed',zoom&&!cam);$('fit').hidden=!cam;$('zin').hidden=$('zout').hidden=R.closed;$('nb').hidden=$('rd').hidden=!R.closed;$('nb').setAttribute('aria-pressed',nm||!!nid);
+function sheet(){const s=$('sheet');let h='';const alt=s.offsetHeight;$('undo').setAttribute('aria-disabled',!hist.length);$('tabs').hidden=!R.closed;$('lupe').hidden=!R.closed||!tg||tg.k!=='m'&&tg.k!=='o';$('lupe').setAttribute('aria-pressed',zoom&&!cam);$('fit').hidden=!cam;$('zin').hidden=$('zout').hidden=R.closed;$('nb').hidden=$('rd').hidden=document.querySelector('#cv .kp').hidden=!R.closed;$('nb').setAttribute('aria-pressed',nm||!!nid);
  if(R.closed){const c=$('tabs').querySelector('[data-t=check]');c.querySelector('i')?.remove();if(A.bad||A.cross||A.flip.length)c.insertAdjacentHTML('beforeend','<i>!</i>');$('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab))}
  if(!R.closed)h=R.pts.length?`<div class="two"><button class="sec" data-c="pop">Letzte Ecke weg</button><button class="big" data-c="close"${R.pts.length<3?' hidden':''}>Raum schließen</button></div>`:`<div class="box"><p>Oder mit einer Grundform starten. Die Größe ist egal, sie kommt mit den Maßen.</p><div class="two"><button class="sec" data-f="0">${Icon('rect')}Rechteck</button><button class="sec" data-f="1">${Icon('ell')}L-Form</button><button class="sec" data-f="2">${Icon('nische')}Mit Nische</button><button class="sec" data-f="3">${Icon('schraeg')}Schräge Ecke</button></div></div>`;
  else if(nm)h=`<div class="rw"><button data-c="nzu">Abbrechen</button></div>`;
@@ -423,7 +433,7 @@ function sheet(){const s=$('sheet');let h='';const alt=s.offsetHeight;$('undo').
    if(pan==='areas')h=(areaL?`<div class="pan">${F.map((f,i)=>`<div class="it"><div>${esc(f.name||(F.length>1?'Ohne Namen':R.name||'Raum'))}<small>${A.missing>0?'Fläche nach dem Messen':de(f.m2,2)+' m²'}${f.h||R.h?', Höhe '+fmt(f.h||R.h):''}</small></div><button data-ed="${f.w}">Name</button></div>`).join('')}${R.cuts.map(c=>`<div class="it"><div>Grenze ${N(c.a)}–${c.w?wn(c.w):N(c.b)}</div><button data-dc="${c.id}">Weg</button></div>`).join('')}</div>`:'')+`<div class="rw">${V('data-c="cut"','cut','Bereich teilen')}${V(`data-c="areaL" aria-expanded="${areaL}"`,'list','Liste '+F.length)}</div>`+h;
    if(pan==='move')h=`<div class="pan"><p>Verschieben nach:</p>${projekte().filter(p=>p.id!==pid(R)).map(p=>`<button data-mv="${esc(p.id)}">${esc(p.name||'Ohne Namen')}</button>`).join('')}</div>`+h;
    if(pan==='stock')h=`<div class="rw">${[-2,-1,0,1,2,3].map(l=>`<button data-fl="${l}" aria-pressed="${R.fl===l}">${fln(l)}</button>`).join('')}</div>`+h;
-   if(pan==='more')h=(confirmDel?`<div class="rw"><button data-c="delyes" class="red">Endgültig löschen</button></div><div class="rw"><button data-c="delno" class="big" style="min-height:52px">Raum behalten</button></div>`:`<div class="rw">${V('data-c="goh"','hoch',R.h?'Höhe '+fmt(R.h):'Deckenhöhe')}${V('data-c="exp"','export','Exportieren')}${V('data-c="stock"','stock',R.fl!=null?fln(R.fl):'Stockwerk')}${abcB('Ecken-Liste')}</div><div class="rw">${projekte().length>1?V('data-c="move"','move','In anderes Projekt'):''}${V(`data-c="mitAn" aria-pressed="${!!gy}"`,'mit','Mitdrehen')}${V('data-c="delroom"','trash','Raum löschen','red')}</div>`)+h;
+   if(pan==='more')h=(confirmDel?`<div class="rw"><button data-c="delyes" class="red">Endgültig löschen</button></div><div class="rw"><button data-c="delno" class="big" style="min-height:52px">Raum behalten</button></div>`:`<div class="rw">${V('data-c="goh"','hoch',R.h?'Höhe '+fmt(R.h):'Deckenhöhe')}${V('data-c="exp"','export','Exportieren')}${V('data-c="stock"','stock',R.fl!=null?fln(R.fl):'Stockwerk')}${abcB('Ecken-Liste')}</div><div class="rw">${projekte().length>1?V('data-c="move"','move','In anderes Projekt'):''}${V('data-c="delroom"','trash','Raum löschen','red')}</div>`)+h;
    h+=`<div class="rw">${ex('areas','Bereiche'+(F.length>1?' '+F.length:''),'areas')}${ex('rules','Regeln '+R.rules.length,'rules')}${ex('verlauf','Verlauf','verlauf')}${ex('more','Mehr','more')}</div>`}}
  s.style.height=pick&&tab==='mess'&&alt>200?alt+'px':'';s.style.overflow=pick?'auto':'';const sb=s.querySelector('.box,.pan')?.scrollTop||0;s.innerHTML=h;const nb=pz&&s.querySelector('.box,.pan');if(nb&&sb)nb.scrollTop=sb}
 // Gerade gezeichnete Wände bekommen ihre Regel sofort
@@ -511,7 +521,7 @@ $('sheet').onclick=e=>{const b=e.target.closest('button');if(!b){const z=e.targe
  else if(d.tf){tg.f=d.tf;buf='';draw()}
  else if(d.set){const[k,v]=d.set.split(':');tg.o[k]=k==='anz'?+v:v;if(k==='name')return nextOp();draw()}
  else if(d.op){const o=[...R.ops,...R.beams].find(o=>o.id===d.op);buf='';tab='open';sel=o.a||null;tg={k:'o',f:of(o)[0],o:{...o,...(o.ca?{ca:{...o.ca}}:{})}};draw()}else if(d.del){snap();R.ops=R.ops.filter(o=>o.id!==d.del);R.beams=R.beams.filter(o=>o.id!==d.del);save();run()}};
-$('rd').onclick=()=>{drehR(1);if(gy)merke();say(gy?'Richtung neu gemerkt, dreht weiter mit.':'Gedreht. Automatisch geht es unter Raum › Mehr › Mitdrehen.')};
+$('rd').onclick=()=>{drehR(1);if(gy)merke();say(gy?'Richtung neu gemerkt, dreht weiter mit.':'Gedreht. Der Kompass darüber dreht automatisch mit.')};
 $('nb').onclick=()=>{if(buf&&tg)return say('Erst OK tippen oder den Wert löschen.',1);if(nm||nid){notizZu();return run()}notizAuf(null);nm=true;draw()};
 $('sheet').oninput=e=>{if(e.target.id==='nt'){const n=note();if(!n)return;if(!nsnap){snap();nsnap=true}n.t=e.target.value;save();return paint()}if(e.target.id==='an'){setArea(ed,{name:e.target.value.trim()});save();F=Plan.faces(R);paint()}};
 $('sheet').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.z){e.preventDefault();return zeige(e.target.dataset.z)}if(e.key==='Enter'&&e.target.id==='an'){e.target.blur();ed=null;run()}};
@@ -572,13 +582,13 @@ const PR=()=>inP(Pj).filter(r=>r.closed).map(norm),joins=()=>proj(Pj)?.joins||[]
 const setJ=j=>save({...proj(Pj),joins:j}),rn=r=>r.name||'Ohne Namen',mit=(r,f)=>{const s=[R,A,F];R=r;A=null;F=[];try{return f()}finally{[R,A,F]=s}};
 const isT=o=>o.kind==='Tür'||o.kind==='Durchgang';
 // Notizen im Grundriss: pn = angetippte Notiz {r Raum, id}
-let pn=null;
+let pn=null,pFing=()=>0;
 const pNotizen=()=>PQ().flatMap(r=>r.notes.filter(n=>!n.done&&n.t.trim()).map(n=>({r:r.id,id:n.id,n,name:rn(r),p:Haus.auf(PZ.T.get(r.id),n.x,n.y)}))),pnDa=()=>pn&&pNotizen().find(q=>q.id===pn.id&&q.r===pn.r);
-function planAuf(){pn=null;$('home').hidden=$('room').hidden=true;$('plan').hidden=false;R=null;const q=PR(),L=[...new Set(q.map(r=>r.fl).filter(l=>l!=null))];if(!L.includes(pl))pl=L.includes(0)?0:L[0]??0;pcam=null;pm=ps1=psel=ppan=pzahl=null;pbuf='';planDraw()}
+function planAuf(){pn=null;$('home').hidden=$('room').hidden=true;$('plan').hidden=false;R=null;const q=PR(),L=[...new Set(q.map(r=>r.fl).filter(l=>l!=null))];if(!L.includes(pl))pl=L.includes(0)?0:L[0]??0;pcam=null;pm=ps1=psel=ppan=pzahl=null;pbuf='';planDraw();mitAnsicht()}
 const pId=()=>'plan-'+Pj,pst=()=>JSON.stringify({joins:joins(),fl:Object.fromEntries(PR().map(r=>[r.id,r.fl??null]))});
 $('gr').onclick=()=>{const id=pId();PU=HI[id]=HI[id]||[];later.clear();planAuf();hLaden(id).then(()=>$('plundo').setAttribute('aria-disabled',!PU.length))};$('plback').onclick=()=>{$('plan').hidden=true;home()};
 const pu=()=>hPush(pId(),pst());
-$('prd').onclick=()=>{const p=proj(Pj);save({...p,dr:((p.dr||0)+1)%4});pcam=null;planDraw()};
+$('prd').onclick=()=>{drehP(1);if(gy){merke();PT('Richtung neu gemerkt, dreht weiter mit.')}};document.querySelectorAll('.kp').forEach(b=>b.onclick=()=>mitAn());
 $('plundo').onclick=async()=>{await hLaden(pId());const j=pst();let f;while((f=PU.pop())){HD.weg(pId(),[f]);if(f.s!==j)break}if(f){const z=JSON.parse(f.s);setJ(z.joins);for(const[id,l]of Object.entries(z.fl)){const r=store.rooms[id];if(r&&(r.fl??null)!==l)save({...r,fl:l})}pm=ps1=psel=pzahl=null;planDraw()}};
 function addJ(j){const alt=joins();pu(()=>setJ(alt));setJ([...alt.filter(x=>!(x.k===j.k&&(x.a===j.a&&x.ao===j.ao&&x.b===j.b&&x.bo===j.bo||x.a===j.b&&x.ao===j.bo&&x.b===j.a&&x.bo===j.ao))),{id:uid(),...j}])}
 function setFl(r,l){const alt=r.fl??null,id=r.id;pu(()=>save({...store.rooms[id],fl:alt}));save({...store.rooms[id],fl:l})}
@@ -657,7 +667,7 @@ function pTap(x,y){const k=pv[2]/(psv.clientWidth||1),q=PQ(),T=id=>PZ.T.get(id);
  {let b=null,m=24*k;for(const z of pNotizen()){const d=Math.hypot(z.p.x+4*k-x,z.p.y-15*k-y);if(d<m){m=d;b=z}}if(b){pn=pn&&pn.id===b.id&&pn.r===b.r?null:b;psel=ppan=null;return planDraw()}if(pn){pn=null;psel=null;return planDraw()}}
  const r=q.find(r=>Haus.drin(Haus.poly(r,T(r.id)),x,y));psel=r&&r.id!==psel?r.id:null;ppan=null;planDraw()}
 // Schieben und zoomen
-{const F2=new Map();let st=null,bew=false;const mid=()=>{const p=[...F2.values()],b=psv.getBoundingClientRect(),n=p.length;return{x:p.reduce((s,q)=>s+q.x,0)/n-b.left,y:p.reduce((s,q)=>s+q.y,0)/n-b.top,d:n>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1:0}},neu=()=>st=F2.size?{...mid(),v:pv.slice()}:null;
+{const F2=new Map();pFing=()=>F2.size;let st=null,bew=false;const mid=()=>{const p=[...F2.values()],b=psv.getBoundingClientRect(),n=p.length;return{x:p.reduce((s,q)=>s+q.x,0)/n-b.left,y:p.reduce((s,q)=>s+q.y,0)/n-b.top,d:n>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1:0}},neu=()=>st=F2.size?{...mid(),v:pv.slice()}:null;
  psv.onpointerdown=e=>{if(!F2.size)bew=false;F2.set(e.pointerId,{x:e.clientX,y:e.clientY});try{psv.setPointerCapture(e.pointerId)}catch{}if(F2.size>1)bew=true;neu()};
  psv.onpointermove=e=>{if(!F2.has(e.pointerId))return;F2.set(e.pointerId,{x:e.clientX,y:e.clientY});const m=mid(),W1=psv.clientWidth||1;if(!bew&&Math.hypot(m.x-st.x,m.y-st.y)<9)return;bew=true;const w=st.d&&m.d?Math.min(12000,Math.max(100,st.v[2]*st.d/m.d)):st.v[2];pcam=[st.v[0]+st.x*st.v[2]/W1-m.x*w/W1,st.v[1]+st.y*st.v[2]/W1-m.y*w/W1,w];planView();planPaint()};
  const auf=e=>{if(!F2.delete(e.pointerId))return;if(!F2.size&&!bew&&e.type==='pointerup'){const b=psv.getBoundingClientRect();pTap(pv[0]+(e.clientX-b.left)*pv[2]/b.width,pv[1]+(e.clientY-b.top)*pv[3]/b.height)}neu()};psv.onpointerup=psv.onpointercancel=auf;
