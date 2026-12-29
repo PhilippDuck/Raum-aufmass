@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Raum-Aufmaß</title>
+<meta name="claude:search" content="App zum Aufmessen von Räumen mit Smartphone und Laser. Man zeichnet einen Raum mit beliebigen Ecken, trägt Türen, Fenster, Träger und benannte Bereiche ein, gibt Wand- und Diagonalmaße über große Zifferntasten ein und lässt die Maße auf Widersprüche prüfen. Sieht aus wie eine Architektenzeichnung mit Tusche und Stift auf Papier. Auch: Grundriss-App, Aufmaß-App, floor plan measuring tool.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aufmaß">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f8f7f1">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Zeichenkarton, Tusche, Blaustift für Auswahl, Rotstift für Fehler. Papier bleibt in jedem Modus Papier. */
+:root{color-scheme:light;--bg:#f8f7f1;--fill:#fdfdf9;--ink:#1c1e23;--mut:#5b5f67;--open:#81858d;--line:#d7e2e6;--wall:#1c1e23;--hot:#1d56b3;--bad:#c22718;--card:#ece9de;--key:#faf9f4;--hand:"Architects Daughter","Bradley Hand","Segoe Print",cursive}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.35 "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
+button,input{font:inherit;color:inherit}button{border:1.4px solid var(--ink);background:var(--key);cursor:pointer;min-height:44px;border-radius:2px;padding:0 12px;user-select:none;-webkit-user-select:none}
+button:active{background:#d9d5c6}button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:1px}[hidden]{display:none!important}
+body{padding-top:env(safe-area-inset-top,0px)}.app{height:100%;display:flex;flex-direction:column;max-width:560px;margin:auto}.big,.pad .ok,.rw .x{background:var(--ink);color:#fff;font-weight:600}.big{font-size:18px;min-height:54px}.sec{min-height:50px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<div class="app" id="home">
+<style>#home{background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 24px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/24px 100%}#home header{padding:22px 20px 10px}h1{font:400 34px/1.05 var(--hand);margin:0}#home header p{margin:6px 0 0;color:var(--mut)}#list{flex:1;overflow:auto;padding:8px 20px;display:grid;gap:12px;align-content:start}#list button{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:stretch;width:100%;text-align:left;padding:0;background:var(--fill);outline:1px solid var(--ink);outline-offset:-5px}#list svg{width:92px;height:84px;padding:12px 8px;border-right:1.4px solid var(--ink)}#list div{padding:14px 16px}#list b{display:block;font:400 20px/1.2 var(--hand);overflow:hidden;text-overflow:ellipsis}#list span{color:var(--mut);font-size:15px}#gone{margin:0 20px;border:1.4px solid var(--ink);background:var(--fill);display:flex;align-items:center;justify-content:space-between;padding-left:14px}#gone span{overflow:hidden;text-overflow:ellipsis}#gone button{border:0;border-left:1.4px solid var(--ink);flex:none}.dock{background:var(--card);border-top:1.4px solid var(--ink);padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}</style>
+<header><h1>Raum-Aufmaß</h1><p id="sync">Räume werden auf diesem Gerät gespeichert.</p></header>
+<div id="gone" hidden><span></span><button data-i="undo">Rückgängig</button></div>
+<div id="list"></div>
+<div class="dock"><button class="big" id="new" data-i="plus">Neuer Raum</button><div class="two" style="margin:0"><button class="sec" id="imp" data-i="import">Importieren</button><button class="sec" id="expall" data-i="export">Alle exportieren</button></div><input type="file" id="impf" accept=".json,application/json,text/plain" hidden></div>
+</div>
+<div class="app" id="room" hidden>
+<style>
+#room header{display:flex;align-items:stretch;margin:6px 8px 0;border:1.4px solid var(--ink);background:var(--fill)}#room header button{border:0;border-radius:0;background:none}#room header input{flex:1;border:0;border-left:1.4px solid var(--ink);border-radius:0;background:none;font:400 20px var(--hand);min-height:44px;padding:0 10px}
+#tools{display:flex;flex:none}#tools button{border-left:1.4px solid var(--ink);min-width:44px;padding:0 10px}#tools .z{font-size:24px;line-height:1;padding:0}#lupe[aria-pressed=true]{background:var(--ink);color:#fff}
+#cv{flex:1;min-height:0;position:relative;margin:0 8px;border:solid var(--ink);border-width:0 1.4px}#cv>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#cv svg text{pointer-events:none}
+#msg{margin:0 8px;border:1.4px solid var(--ink);background:var(--fill);padding:5px 10px;font:400 16px/1.25 var(--hand);min-height:32px}#msg.bad{color:var(--bad)}#msg.ok::after{content:" ✓"}
+#sheet{background:var(--card);padding:8px 8px 0;margin-top:6px;border-top:1.4px solid var(--ink)}
+#tabs{background:var(--card);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px 8px max(6px,calc(env(safe-area-inset-bottom,0px) - 12px))}#tabs button{padding:0 2px;border-color:transparent;border-bottom-color:var(--ink);background:none;border-radius:0}#tabs button[aria-selected=true]{border-color:var(--ink);background:var(--fill);font-weight:600;border-bottom-width:4px}#tabs i{font-style:normal;color:#fff;background:var(--bad);padding:0 6px;margin-left:4px;font-size:14px}
+.tg{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center}.tg button{font-size:24px;padding:0;background:none;border-color:transparent}.tg div{text-align:center}.tg b{font:400 20px/1.15 var(--hand);display:block}.tg small{font-size:14px;color:var(--mut)}
+.val{display:flex;align-items:baseline;justify-content:center;gap:8px;font:400 34px/1.1 var(--hand);margin:2px auto 8px;border-bottom:1.4px solid var(--ink);max-width:260px}.val small{font:500 14px "Barlow Semi Condensed",sans-serif;color:var(--mut)}.val em{font-style:normal;color:#a3a39b}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.15fr);gap:6px}.pad button{font-size:24px;min-height:clamp(44px,6.4vh,58px)}.pad .f{background:none;font-size:16px;padding:0 4px}.pad .ok{background:var(--ink);font-size:20px;grid-row:span 2}
+.warn{background:var(--fill);color:var(--bad);border:2px solid var(--bad);padding:10px 12px;margin-bottom:8px;font:400 16px/1.3 var(--hand)}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.box{max-height:44vh;overflow:auto;display:grid;gap:6px;padding-bottom:6px}.box p{margin:0;font-size:16px}.it{background:var(--fill);border:1px solid var(--open);padding:8px 8px 8px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}.it small{color:var(--mut);font-size:15px;display:block}.it b{font-weight:600}
+.rw{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}.rw::-webkit-scrollbar{display:none}.rw button{flex:1 0 auto;padding:0 11px}.rw .x{flex:0 0 46px;padding:0;position:sticky;right:0}.rw.abc button{flex:0 0 46px;padding:0}.rw.abc.t button{flex-basis:62px}.rw input~button{flex:0 0 auto}.rw input{flex:1 1 0;border:1.4px solid var(--ink);border-radius:2px;background:var(--fill);min-height:44px;padding:0 10px;font:400 18px var(--hand)}.pan{max-height:32vh;overflow:auto;display:grid;gap:6px;padding-bottom:6px}.pan .it{padding:4px 6px 4px 12px}.pan p{margin:4px}
+button[aria-pressed=true],.rw button[aria-expanded=true]{background:var(--ink);color:#fff}
+#svg text{font-family:var(--hand);text-anchor:middle;dominant-baseline:central;user-select:none;-webkit-user-select:none}
+
+.ic{display:block;flex:none}button[data-i],.rw button{display:flex;align-items:center;justify-content:center;gap:8px}button[hidden]{display:none!important}
+#room header button{padding:0;min-width:44px}#undo[aria-disabled=true]{color:#b9b7ad}
+#tabs button,.rw button.v{flex-direction:column;gap:1px;font-size:14px;line-height:1.1;min-height:50px;padding:2px 3px}#tabs{padding-top:2px}.rw button.v{padding:2px 7px;min-width:48px}#tabs button{position:relative}#tabs i{position:absolute;top:1px;right:14px;margin:0;font-size:13px;line-height:18px}
+.tg{grid-template-columns:44px minmax(0,1fr) auto 44px;margin-bottom:6px}.tg div{text-align:left;padding-left:2px}.tg b{font-size:19px}.tg small{display:block;line-height:1.15}.tg>button{display:grid;place-items:center}
+.val{margin:0 2px;max-width:none;font-size:30px;gap:0;align-items:center;border:0}.val span{border-bottom:1.4px solid var(--ink);min-width:74px;text-align:right;padding:0 4px}.val em{color:var(--mut)}.val button{font:400 24px var(--hand);background:none;border:0;border-radius:0;min-width:44px;padding:0;text-decoration:underline dotted 1.5px;text-underline-offset:5px}
+.pad button{display:grid;place-items:center}.pad .n0{grid-column:span 2}.pad .f{font-size:15px;line-height:1.1}
+.pan{max-height:118px}.red{color:var(--bad);border-color:var(--bad)}.pk{display:grid;gap:8px;align-content:start}.pk p{margin:4px 2px;font:400 18px var(--hand)}.pk .ab{display:flex;flex-wrap:wrap;gap:6px;overflow:auto}.pk .ab button{min-width:46px}
+.two button{display:flex;align-items:center;justify-content:center;gap:8px}
+</style>
+<header><button id="back" data-i="back" aria-label="Zurück zu den Räumen"></button><input id="name" aria-label="Raumname" autocomplete="off" maxlength="40"><div id="tools"><button id="undo" data-i="undo" aria-label="Rückgängig"></button><button id="lupe" data-i="lupe" aria-pressed="false" aria-label="Lupe"></button><button id="fit" data-i="fit" aria-label="Einpassen" hidden></button><button id="zout" data-i="minus" aria-label="Verkleinern"></button><button id="zin" data-i="plus" aria-label="Vergrößern"></button></div></header>
+<div id="cv"><svg id="svg" role="img" aria-label="Skizze des Raums"></svg></div>
+<div id="msg" aria-live="polite"></div>
+<div id="sheet"></div>
+<div id="tabs" role="tablist"><button role="tab" data-t="mess" data-i="mess">Messen</button><button role="tab" data-t="check" data-i="check">Prüfen</button><button role="tab" data-t="open" data-i="open">Einbauten</button><button role="tab" data-t="room" data-i="room">Raum</button></div>
+</div>
+<script src="solver.js"></script><script src="plan.js"></script><script src="icons.js"></script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='aufmass.v1';let store={rooms:{},unit:'m'},db=null,dl=null;
+try{store={...store,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+let R=null,A=null,tab='mess',tg=null,buf='',warn=null,pick=null,sel=null,mul=[],rw=null,pan=null,mode=null,ed=null,F=[],lastDel=null,HI={},skip=new Set(),zoom=false,drag=null,hist=[];
+const V=(at,i,t,c='')=>`<button ${at} class="v ${c}">${Icon(i,20)}<span>${t}</span></button>`;
+document.querySelectorAll('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin',Icon(b.dataset.i,b.closest('#tabs')?20:22)));
+const norm=r=>{for(const k of['rules','beams','cuts','areas','ops'])r[k]=r[k]||[];return r};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const L=i=>String.fromCharCode(65+i%26)+(i>25?Math.floor(i/26):''),ix=id=>R.pts.findIndex(p=>p.id===id),N=id=>L(ix(id));
+const de=(v,d)=>v.toFixed(d).replace('.',','),fmt=v=>store.unit==='m'?de(v/100,3).replace(/0$/,'')+' m':de(v,1).replace(',0','')+' cm';
+// ---------- Speichern: sofort lokal, dann in die Datenbank des Artefakts ----------
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}};
+const dirty=new Set();let busy=false,ready=false;
+function save(r=R){r.updated=Date.now();store.rooms[r.id]=r;local();dirty.add(r.id);push()}
+async function push(){if(!db||!ready||busy)return;busy=true;try{while(dirty.size){const id=[...dirty][0];dirty.delete(id);const r=store.rooms[id];if(r){try{await db.doc('rooms/'+id).set(JSON.parse(JSON.stringify(r)));$('sync').textContent='Räume sind gesichert und auf deinen Geräten verfügbar.'}catch(e){dirty.add(id);$('sync').textContent='Nur auf diesem Gerät gespeichert, Abgleich folgt.';setTimeout(push,15000);break}}}}finally{busy=false}}
+(async()=>{if(!self.claude?.use)return;claude.use('downloads').then(d=>dl=d).catch(()=>{});try{db=await claude.use('db')}catch{}if(!db)return;
+ db.collection('rooms').onSnapshot(s=>{let ch=false;const seen={};s.docs.forEach(d=>{const r=JSON.parse(JSON.stringify(d.data()));if(!r||!Array.isArray(r.pts)||!r.id)return;seen[r.id]=r.updated||0;const me=store.rooms[r.id];if(!me||(me.updated||0)<seen[r.id]){store.rooms[r.id]=r;ch=true;if(R&&R.id===r.id&&!r.deleted&&!drag){R=norm(r);mul=mul.filter(id=>ix(id)>=0);run()}}});
+  if(!s.metadata?.fromCache){for(const r of Object.values(store.rooms))if((r.updated||0)>(seen[r.id]||0))dirty.add(r.id);ready=true;push();$('sync').textContent='Räume sind gesichert und auf deinen Geräten verfügbar.'}
+  if(ch){local();if(!R)home()}},()=>{$('sync').textContent='Nur auf diesem Gerät gespeichert.'})})();
+// ---------- Raumliste ----------
+const mini=r=>{const P=r.pts;if(P.length<3)return'<svg></svg>';const xs=P.map(p=>p.x),ys=P.map(p=>p.y),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y,s=Math.max(w,h)*1.1;return`<svg viewBox="${x-(s-w)/2} ${y-(s-h)/2} ${s} ${s}" aria-hidden="true"><polygon points="${P.map(p=>+p.x+','+ +p.y).join(' ')}" fill="var(--fill)" stroke="var(--wall)" stroke-width="${s/26}" stroke-linejoin="round"/></svg>`};
+const live=()=>Object.values(store.rooms).filter(r=>!r.deleted).sort((a,b)=>(b.updated||0)-(a.updated||0));
+function home(){R=null;$('room').hidden=true;$('home').hidden=false;const l=live();
+ $('list').innerHTML=l.length?l.map(r=>{let t='Skizze noch offen';if(r.closed){const a=Solver.analyse(r);t=a.bad?'Widerspruch in den Maßen':a.missing>0?(a.missing===1?'1 Maß fehlt':a.missing+' Maße fehlen'):de(a.area,1)+' m², '+(a.control?'Kontrollmaß offen':'geprüft')}return`<button data-id="${esc(r.id)}">${mini(r)}<div><b>${esc(r.name||'Ohne Namen')}</b><span>${t}</span></div></button>`}).join(''):'<p>Noch kein Raum angelegt. Tippe auf „Neuer Raum“, wähle eine Form oder zeichne die Ecken frei.</p>';
+ $('gone').hidden=!lastDel;if(lastDel)$('gone').querySelector('span').textContent=`„${store.rooms[lastDel]?.name||'Raum'}“ gelöscht`;
+ $('expall').hidden=!l.some(r=>r.closed);$('list').querySelectorAll('button').forEach(b=>b.onclick=()=>open(b.dataset.id))}
+function open(id){R=store.rooms[id];tab='mess';tg=null;buf='';warn=null;pick=sel=null;mul=[];rw=pan=mode=ed=null;norm(R);skip=new Set();zoom=false;cam=null;hist=HI[id]=HI[id]||[];$('home').hidden=true;$('room').hidden=false;$('name').value=R.name||'';run()}
+$('new').onclick=()=>{lastDel=null;const r={id:uid(),name:'Raum '+(live().length+1),h:null,pts:[],ms:[],ops:[],rules:[],beams:[],cuts:[],areas:[],closed:false};store.rooms[r.id]=r;save(r);open(r.id)};
+$('back').onclick=()=>{if(R&&!R.pts.length){R.deleted=true;save()}home()};
+$('name').oninput=e=>{R.name=e.target.value;save()};$('name').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+// ---------- Ablauf ----------
+const rt=g=>g.t==='l'?`${N(g.p[2])} in einer Flucht mit ${N(g.p[0])}–${N(g.p[1])}`:`${N(g.p[0])}–${N(g.p[1])} ${g.t==='h'?'waagerecht':'senkrecht'}`;
+const setArea=(w,o)=>{const a=R.areas.find(a=>a.w===w);if(a)Object.assign(a,o);else R.areas.push({w,...o})};
+const wallOf=(a,b)=>{const n=R.pts.length,i=ix(a),j=ix(b);return(i+1)%n===j||(j+1)%n===i};
+const mT=(a,b,why)=>({k:'m',a:R.pts[a].id,b:R.pts[b].id,why});
+function run(keep){A=R.closed?Solver.analyse(R,skip):null;F=R.closed?Plan.faces(R):[];if(R.closed&&!keep&&tab==='mess'&&!tg)auto();draw()}
+function auto(){buf='';warn=null;pick=null;tg=A.next?mT(A.next.a,A.next.b,A.next.why):A.missing>0?null:!R.h&&!skip.has('h')?{k:'h'}:null}
+const skNow=()=>{R.sk=Object.fromEntries(R.pts.map(p=>[p.id,[p.x,p.y]]))};
+// Ziel ins Bild holen, wenn von Hand gezoomt wurde
+function ensure(){if(!cam||!tg||tg.k!=='m')return;const c=[R.pts[ix(tg.a)],R.pts[ix(tg.b)]];view();const m=px(34),ok=c.every(p=>p.x>VB[0]+m&&p.x<VB[0]+VB[2]-m&&p.y>VB[1]+m&&p.y<VB[1]+VB[3]-m);if(ok)return;const w=Math.max(cam[2],Math.abs(c[0].x-c[1].x)*1.5,Math.abs(c[0].y-c[1].y)*1.5*W/H);cam=[(c[0].x+c[1].x-w)/2,(c[0].y+c[1].y-w*H/W)/2,w]}
+function apply(){if(!R.sk||!R.ms.length)skNow();const S=Solver.fit(R);R.pts.forEach((p,i)=>{p.x=S.X[2*i];p.y=S.X[2*i+1]});
+ // längste rechtwinklige Wand wieder waagerecht oder senkrecht ausrichten
+ if(R.rules.some(g=>g.t!=='l'))return;let l=0,t=0;R.pts.forEach((p,i)=>{const q=R.pts[(i+1)%R.pts.length],d=Math.hypot(q.x-p.x,q.y-p.y);if((p.r||q.r)&&d>l){l=d;t=Math.atan2(q.y-p.y,q.x-p.x)}});if(!l)return;
+ t-=Math.round(t/(Math.PI/2))*Math.PI/2;if(Math.abs(t)>.35)return;const c=Math.cos(-t),n=Math.sin(-t);R.pts.forEach(p=>{[p.x,p.y]=[p.x*c-p.y*n,p.x*n+p.y*c]})}
+function snap(){hist.push(JSON.stringify({pts:R.pts,ms:R.ms,ops:R.ops,rules:R.rules,beams:R.beams,cuts:R.cuts,areas:R.areas,sk:R.sk,h:R.h,closed:R.closed}));if(hist.length>40)hist.shift()}
+function undo(){const s=hist.pop();if(!s)return;confirmDel=false;buf='';Object.assign(R,JSON.parse(s));tg=null;warn=null;sel=pick=null;mul=[];rw=mode=ed=null;norm(R);save();run()}
+const cm=()=>{const v=parseFloat(buf.replace(',','.'));return isNaN(v)?null:store.unit==='m'?v*100:v};
+function enter(force){const v=cm();if(!buf){if(tg.k==='o'&&tg.o[tg.f]!=null)return nextOp();if(tg.k==='m'&&R.ms.some(m=>Solver.same(m,tg.a,tg.b))||tg.k==='h'&&!tg.w&&R.h){tg=null;return run()}}if(v==null||v<=0)return say('Bitte erst einen Wert eintippen.',1);
+ if(tg.k==='h'){if(!force&&(v<150||v>600)){warn={v,t:`${fmt(v)} wäre eine ungewöhnliche Deckenhöhe. Stimmt die Einheit?`};return draw()}snap();if(tg.w){setArea(tg.w,{h:Math.round(v*10)/10});tab='room';pan='areas'}else R.h=Math.round(v*10)/10;save();tg=null;run();return}
+ if(tg.k==='o')return enterOp(v);
+ if(!force){let t='';if(v<3||v>3000||!R.ms.length&&v<50)t=`${fmt(v)} ist ungewöhnlich. Stimmt die Einheit?`;else{const c=Solver.test(R,tg.a,tg.b,v);if(!c.ok){if(c.exp){const d=v-c.exp,q=v/c.exp;t=`Nach den anderen Maßen müssten es etwa ${fmt(c.exp)} sein, ${fmt(Math.abs(d))} ${d>0?'weniger':'mehr'}.`;if(q>8&&q<12||q>.08&&q<.12)t+=' Komma verrutscht?';else if(Math.abs(d)>5&&Math.abs(d)<17)t+=' Misst der Laser ab der falschen Kante?'}else t='Dieser Wert passt nicht zu den übrigen Maßen.'}
+  if(!t&&R.ms.length&&R.sk){const q={...R,ms:[...R.ms.filter(m=>!Solver.same(m,tg.a,tg.b)),{a:tg.a,b:tg.b,v}]},w=Solver.flips(q,Solver.fit(q).X).filter(i=>!A.flip.includes(i));if(w.length)t=`Damit würde Wand ${L(w[0])}–${L((w[0]+1)%R.pts.length)} umklappen, der Raum sähe anders aus als gezeichnet.`;else if(R.ms.length>1){const a=R.sk[tg.a],b=R.sk[tg.b],e=a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1])*(Solver.fit(R).f||1);if(e&&!Solver.test(R,tg.a,tg.b,v).known&&(v>e*5||v<e/5))t=`Nach der Skizze wären es grob ${fmt(Math.round(e/10)*10)}. Stimmt der Wert?`}}}if(t){warn={v,t};return draw()}}
+ snap();const first=!R.ms.length;R.ms=R.ms.filter(m=>!Solver.same(m,tg.a,tg.b));
+ if(first)skNow();
+ R.ms.push({a:tg.a,b:tg.b,v:Math.round(v*10)/10});apply();save();tg=null;run()}
+// Türen und Fenster: Felder nacheinander
+const OF={d:'Abstand von links',w:'Breite',h:'Höhe',s:'Brüstung',u:'Unterkante'},of=o=>o.kind==='Träger'?(o.p.length===2?['w','u']:['u']):o.kind==='Fenster'?['d','w','h','s']:['d','w','h'];
+function enterOp(v){const o=tg.o;o[tg.f]=Math.round(v*10)/10;nextOp()}
+function nextOp(){const o=tg.o,f=of(o),i=f.indexOf(tg.f);buf='';if(i<f.length-1)tg.f=f[i+1];else if(o.kind==='Träger'){snap();const k=R.beams.findIndex(x=>x.id===o.id),c=Plan.shape(R,o)?.cut;if(k<0){R.beams.push(o);if(c&&!R.cuts.some(q=>q.a===c[0]&&q.b===c[1]||q.a===c[1]&&q.b===c[0])&&cutOk(...c))R.cuts.push({id:uid(),a:c[0],b:c[1]})}else R.beams[k]=o;tg=null;save()}else{snap();const k=R.ops.findIndex(x=>x.id===o.id);if(o.w){if(k<0)R.ops.push(o);else R.ops[k]=o}tg=null;save()}run(1)}
+const cutOk=(a,b)=>{const i=ix(a),j=ix(b);return i>=0&&j>=0&&!wallOf(a,b)&&F.some(f=>f.f.includes(i)&&f.f.includes(j))&&Solver.visible(R.pts.map(p=>[p.x,p.y]),i,j)};
+const kn=k=>k==='Durchgang'?'Offener Durchgang':k,bn=b=>'Träger '+b.p.map(N).join(', ');
+const opWarn=o=>{if(o.kind==='Träger')return!o.u?'Unterkante fehlt':R.h&&o.u>=R.h?'Unterkante liegt nicht unter der Decke':'';const i=ix(o.a);if(i<0)return'Wand fehlt';const w=A.walls[i].len;if((o.d||0)+(o.w||0)>w+1)return`ragt ${fmt((o.d||0)+o.w-w)} über die Wand hinaus`;if(R.h&&(o.s||0)+(o.h||0)>R.h+1)return'höher als die Decke';const b=R.ops.find(x=>x.id!==o.id&&x.a===o.a&&(x.d||0)<(o.d||0)+o.w-1&&(o.d||0)<(x.d||0)+x.w-1);return b?'überschneidet sich mit '+b.kind:''};
+// ---------- Zeichnung ----------
+let VB=[0,0,600,600],W=1,H=1,cam=null;const svg=$('svg'),px=n=>n*VB[2]/W;
+function view(){W=svg.clientWidth||1;H=svg.clientHeight||1;if(drag&&!drag.pan)return;if(cam){VB=[cam[0],cam[1],cam[2],cam[2]*H/W];return}if(!R.closed){VB=[0,0,600,600*H/W];return}
+ let P=R.pts;if(zoom&&tg&&tg.a){const c=[R.pts[ix(tg.a)],R.pts[ix(tg.b||tg.a)]].filter(Boolean);const mx=(c[0].x+c[c.length-1].x)/2,my=(c[0].y+c[c.length-1].y)/2,s=Math.max(120,Math.abs(c[0].x-c[c.length-1].x)*1.8,Math.abs(c[0].y-c[c.length-1].y)*1.8*W/H);VB=[mx-s/2,my-s*H/W/2,s,s*H/W];return}
+ const xs=P.map(p=>p.x),ys=P.map(p=>p.y),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y,k=Math.max(w/(W-84),h/(H-98));VB=[x+w/2-k*W/2,y+h/2-k*H/2,k*W,k*H]}
+function draw(){view();sheet();view();if(!drag)ensure();view();paint()}
+function paint(){const P=R.pts,n=P.length,k=px(1),HOT='var(--hot)',BAD='var(--bad)',INK='var(--ink)',PEN='var(--open)';let o='';const r1=v=>Math.round(v*100)/100;
+ const ln=(a,b,c,w,d,cap='round')=>`<line x1="${r1(a.x)}" y1="${r1(a.y)}" x2="${r1(b.x)}" y2="${r1(b.y)}" stroke="${c}" stroke-width="${w*k}" stroke-linecap="${cap}"${d?` stroke-dasharray="${d.map(q=>q*k)}"`:''}/>`;
+ const tx=(x,y,t,c,s=14,rot=0,halo='var(--bg)')=>`<text x="${r1(x)}" y="${r1(y)}" fill="${c}" stroke="${halo}" stroke-width="${4*k}" paint-order="stroke" stroke-linejoin="round" style="font-size:${s*k}px"${rot?` transform="rotate(${rot} ${r1(x)} ${r1(y)})"`:''}>${esc(t)}</text>`;
+ const pg=(q,x)=>`<polygon points="${q.map(p=>r1(p[0])+','+r1(p[1])).join(' ')}" ${x}/>`;
+ const uv=(a,b)=>{const l=Math.hypot(b.x-a.x,b.y-a.y)||1;return{x:(b.x-a.x)/l,y:(b.y-a.y)/l,l}},mv=(p,u,d)=>({x:p.x+u.x*d,y:p.y+u.y*d});
+ // Linien laufen an den Ecken etwas über, wie mit Lineal gezogen
+ const pencil=(a,b,c,w,d)=>{const u=uv(a,b),e=Math.min(6*k,u.l*.2);return ln(a,b,c,w,d)+ln(mv(a,u,-e),mv(b,u,e),c,.7)};
+ const sym=(e,t,c,f=1)=>{const s=8*k*f,z=4.5*k*f;return`<rect x="${e.x-s}" y="${e.y-s}" width="${2*s}" height="${2*s}" fill="var(--fill)" stroke="${c}" stroke-width="${1.3*k}"/><path d="${t==='h'?`M${e.x-z} ${e.y}h${2*z}`:`M${e.x} ${e.y-z}v${2*z}`}" stroke="${c}" stroke-width="${2*k}"/>`},mid=g=>{const a=P[ix(g.p[0])],b=P[ix(g.p[1])];return a&&b&&{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+ o+=`<defs><pattern id="hat" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="scale(${k}) rotate(45)"><path d="M0 0V5" stroke="var(--ink)" stroke-width="1.5"/></pattern><pattern id="tr" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="scale(${k}) rotate(-45)"><path d="M0 0V7" stroke="var(--open)" stroke-width="1.1"/></pattern></defs>`;
+ // Millimeterpapier
+ const st=[5,10,25,50,100,250,500,1000,2500],g=st.find(v=>v/k>17)||5000,[X,Y,VW,VH]=VB;let g1='',g2='';for(let i=Math.ceil(X/g);i*g<=X+VW;i++)(i%4?g1+=`M${i*g} ${Y}v${VH}`:g2+=`M${i*g} ${Y}v${VH}`);for(let i=Math.ceil(Y/g);i*g<=Y+VH;i++)(i%4?g1+=`M${X} ${i*g}h${VW}`:g2+=`M${X} ${i*g}h${VW}`);
+ o+=`<path d="${g1}" stroke="var(--line)" stroke-width="${.6*k}"/><path d="${g2}" stroke="var(--line)" stroke-width="${1.4*k}"/>`;
+ if(!R.closed){for(let i=1;i<n;i++)o+=pencil(P[i-1],P[i],INK,2.6);if(n>2)o+=ln(P[n-1],P[0],PEN,1.6,[5,6]);
+  P.forEach((p,i)=>o+=`<circle cx="${p.x}" cy="${p.y}" r="${(i?6:11)*k}" fill="var(--fill)" stroke="${i?INK:HOT}" stroke-width="${(i?1.8:3)*k}"/>`);R.rules.forEach(g=>{const e=mid(g);if(e)o+=sym(e,g.t,HOT)})}
+ else{const cf=new Set(A.conf.map(c=>c.k)),bad=(a,b)=>R.ms.some((m,q)=>cf.has(q)&&Solver.same(m,a,b)),isT=(a,b)=>tg&&tg.k==='m'&&Solver.same(tg,a,b),plain=tab==='room'||tab==='open',Q=P.map(p=>[p.x,p.y]);
+  // gemessene Wände geschnitten und schraffiert, offene nur als Bleistiftstrich
+  const fx=A.walls.filter(w=>w.fix).map(w=>[P[w.a],P[w.b]]);for(const[c,w]of[[INK,16.5],['var(--bg)',14],['url(#hat)',14]])for(const[a,b]of fx)o+=ln(a,b,c,w,0,'square');
+  o+=pg(Q,'fill="var(--fill)"');
+  if(ed){const f=F.find(f=>f.w===ed);if(f)o+=pg(f.P,'fill="var(--hot)" fill-opacity=".12"')}
+  // Träger: über der Schnittebene, daher gestrichelt
+  const bs=tg&&tg.k==='o'&&tg.o.p?[...R.beams.filter(b=>b.id!==tg.o.id),{...tg.o,cur:1}]:R.beams;
+  for(const b of bs){const q=Plan.shape(R,b);if(!q)continue;const c=b.cur?HOT:INK;o+=pg(q.P,'fill="var(--fill)"')+pg(q.P,`fill="url(#tr)" stroke="${c}" stroke-width="${(b.cur?2.4:1.3)*k}" stroke-dasharray="${8*k} ${4*k}"`);const a=q.P,l=Math.max(Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),Math.hypot(a[2][0]-a[1][0],a[2][1]-a[1][1]))/k;if(l>70&&b.u){const v=Math.abs(a[0][0]-a[1][0])>Math.abs(a[0][1]-a[1][1])?a[0]:a[1],w=v===a[0]?a[1]:a[2],e=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])/k===l?[a[0],a[1]]:[a[1],a[2]];let t=Math.atan2(e[1][1]-e[0][1],e[1][0]-e[0][0])*180/Math.PI;if(t>89.9)t-=180;if(t<=-90.1)t+=180;o+=tx(a.reduce((s,p)=>s+p[0],0)/a.length,a.reduce((s,p)=>s+p[1],0)/a.length,'UK '+fmt(b.u),INK,13,r1(t),'var(--fill)')}}
+  for(const c of R.cuts){const a=P[ix(c.a)],b=P[ix(c.b)];if(a&&b)o+=ln(a,b,tab==='room'&&(pan==='areas'||ed||mode)?HOT:PEN,1.4,[12,4,2,4])}
+  // Wandlinien
+  P.forEach((p,i)=>{const q=P[(i+1)%n],w=A.walls[i],c=bad(p.id,q.id)?BAD:w.fix?INK:PEN;o+=w.fix?ln(p,q,c,2.4,0,'square'):pencil(p,q,c,1.8,[8,5])});
+  // Öffnungen
+  const neu=tg&&tg.k==='o'&&tg.o.a?{...tg.o,...(buf&&'dw'.includes(tg.f)?{[tg.f]:cm()||0}:{})}:null;
+  [...R.ops.filter(e=>!neu||e.id!==neu.id),...(neu&&neu.w?[neu]:[])].forEach(e=>{const i=ix(e.a);if(i<0)return;const p=P[i],u=uv(p,P[(i+1)%n]),a=mv(p,u,e.d||0),b=mv(p,u,(e.d||0)+(e.w||0)),v={x:-u.y,y:u.x},t=8.2*k,A1=mv(a,v,-t),B1=mv(b,v,-t);
+   o+=pg([[a.x+v.x*2*k,a.y+v.y*2*k],[b.x+v.x*2*k,b.y+v.y*2*k],[B1.x-v.x*k,B1.y-v.y*k],[A1.x-v.x*k,A1.y-v.y*k]],'fill="var(--bg)"')+ln(a,A1,INK,1.6)+ln(b,B1,INK,1.6);
+   if(e.kind==='Fenster')o+=ln(a,b,INK,1.2)+ln(A1,B1,INK,1.2)+ln(mv(a,v,-t/2),mv(b,v,-t/2),INK,1.2);
+   else if(e.kind==='Tür'){const z=mv(a,v,e.w||0);o+=ln(a,z,INK,1.8)+`<path d="M${r1(z.x)} ${r1(z.y)}A${r1(e.w)} ${r1(e.w)} 0 0 0 ${r1(b.x)} ${r1(b.y)}" fill="none" stroke="${INK}" stroke-width="${.9*k}"/>`}
+   else o+=ln(a,b,PEN,1.2,[4,4])+ln(A1,B1,PEN,1.2,[4,4])});
+  const bx=[],frei=(x,y,w,h)=>{const b=[x-w/2,y-h/2,x+w/2,y+h/2];if(bx.some(c=>b[0]<c[2]&&b[2]>c[0]&&b[1]<c[3]&&b[3]>c[1]))return false;bx.push(b);return true};
+  // Namen der Bereiche
+  if(F.length>1||F.some(f=>f.name))for(const f of F){const t=f.name||(plain?'?':'');if(!t)continue;const[x,y,d]=Plan.label(f.P);if(d/k<(plain?13:26))continue;const z=Math.max(13,Math.min(20,d/k*1.9/Math.max(4,t.length)*1.4)),two=d/k>24&&A.missing<=0;frei(x,y,t.length*z*.62*k,(two?34:18)*k);o+=tx(x,y-(two?8*k:0),t,ed===f.w?HOT:INK,z,0,'var(--fill)');if(two)o+=tx(x,y+z*.75*k,de(f.m2,1)+' m²','var(--mut)',13,0,'var(--fill)')}
+  // Diagonalen
+  R.ms.forEach((m,q)=>{if(wallOf(m.a,m.b)||plain)return;const a=P[ix(m.a)],b=P[ix(m.b)];if(!a||!b)return;const c=cf.has(q)?BAD:'var(--mut)';o+=ln(a,b,cf.has(q)?BAD:PEN,1,[3,4])+tx(a.x+(b.x-a.x)*.42,a.y+(b.y-a.y)*.42,fmt(m.v),c,13,0,'var(--fill)')});
+  if(tg&&tg.k==='m'){const a=P[ix(tg.a)],b=P[ix(tg.b)];o+=ln(a,b,HOT,wallOf(tg.a,tg.b)?5:3)}
+  if(tab==='open'&&(sel&&!tg||tg&&tg.k==='o'&&tg.o.a)){const i=ix(tg?tg.o.a:sel);o+=ln(P[i],P[(i+1)%n],HOT,tg?2.6:5);if(neu){const p=P[i],u=uv(p,P[(i+1)%n]),v={x:-u.y,y:u.x},a=mv(mv(p,v,14*k),u,4*k),b=mv(a,u,Math.min(u.l*.6,46*k)),z=mv(p,u,neu.d||0);o+=`<circle cx="${p.x}" cy="${p.y}" r="${8*k}" fill="${HOT}"/>`+ln(a,b,HOT,1.6)+ln(b,mv(mv(b,u,-7*k),v,-5*k),HOT,1.6)+ln(b,mv(mv(b,u,-7*k),v,5*k),HOT,1.6);if(neu.d)o+=ln(mv(z,v,-8*k),mv(z,v,8*k),HOT,2)}}
+  // rechte Winkel
+  P.forEach((p,i)=>{if(!p.r)return;const u=uv(p,P[(i+n-1)%n]),v=uv(p,P[(i+1)%n]);if(Math.min(u.l,v.l)<30*k)return;const s=9*k;o+=`<path d="M${p.x+u.x*s} ${p.y+u.y*s}l${v.x*s} ${v.y*s}l${-u.x*s} ${-u.y*s}" fill="none" stroke="${PEN}" stroke-width="${k}"/>`});
+  // Maßketten mit Schrägstrichen
+  P.map((p,i)=>i).sort((a,b)=>isT(P[b].id,P[(b+1)%n].id)-isT(P[a].id,P[(a+1)%n].id)||A.walls[b].len-A.walls[a].len).forEach(i=>{const p=P[i],q=P[(i+1)%n],w=A.walls[i],l=w.len,T=isT(p.id,q.id);if(l<40*k&&!T||plain&&!w.fix)return;const u=uv(p,q),v={x:u.y,y:-u.x},t=w.m?fmt(w.m.v):w.fix?'('+fmt(l)+')':'?';if(w.fix&&!T&&(l<t.length*6.4*k||[14,24,34].some(d=>Plan.inside(Q,(p.x+q.x)/2+v.x*d*k,(p.y+q.y)/2+v.y*d*k))))return;const c=bad(p.id,q.id)?BAD:T?HOT:w.m?INK:'var(--mut)';let rot=Math.atan2(u.y,u.x)*180/Math.PI;if(rot>89.9)rot-=180;if(rot<=-90.1)rot+=180;
+   {const m=mv({x:(p.x+q.x)/2,y:(p.y+q.y)/2},v,(w.fix?26:13)*k),b=t.length*6.6*k,c=15*k,st=w.fix&&Math.abs(u.y)>.7;if(!frei(m.x,m.y,st?c:b,st?b:c)&&!T)return}
+   if(w.fix&&l>40*k){const d=16*k,a=mv(p,v,d),b=mv(q,v,d),s=4*k,tk=e=>`M${r1(e.x-(u.x+v.x)*s)} ${r1(e.y-(u.y+v.y)*s)}L${r1(e.x+(u.x+v.x)*s)} ${r1(e.y+(u.y+v.y)*s)}`;o+=ln(a,b,c,.9)+`<path d="${tk(a)}${tk(b)}" stroke="${c}" stroke-width="${1.6*k}"/>`+ln(mv(p,v,10*k),mv(p,v,20*k),c,.7)+ln(mv(q,v,10*k),mv(q,v,20*k),c,.7)}
+   const m=mv({x:(p.x+q.x)/2,y:(p.y+q.y)/2},v,(w.fix?26:13)*k);o+=tx(m.x,m.y,t,c,w.fix?13:14,w.fix?r1(rot):0)});
+  // Regeln
+  if(tab==='room'&&!ed)R.rules.forEach((g,q)=>{if(pan!=='rules'&&!A.rules.includes(q)&&!(mul.length&&g.p.some(m=>mul.includes(m))))return;const c=A.rules.includes(q)?BAD:HOT,a=P[ix(g.p[0])],b=P[ix(g.p[1])];if(!a||!b)return;const w=wallOf(g.p[0],g.p[1]),l=Math.hypot(a.x-b.x,a.y-b.y)/k,on=mul.length&&g.p.every(q=>mul.includes(q))||A.rules.includes(q);if(!w||g.t==='l')o+=ln(a,b,c,1,[7,4]);if(w&&l<26&&!on)return;const e=g.t==='l'?P[ix(g.p[2])]:mid(g);if(e)o+=g.t==='l'?`<circle cx="${e.x}" cy="${e.y}" r="${10*k}" fill="none" stroke="${c}" stroke-width="${1.4*k}"/>`:sym(e,g.t,c,on?1.1:.65)});
+  // Ecken
+  P.forEach((p,i)=>{const h=pick===p.id||sel===p.id&&!(tab==='open')||mul.includes(p.id)||tg&&(tg.a===p.id||tg.b===p.id),a=P[(i+n-1)%n],b=P[(i+1)%n],u=uv(p,a),v=uv(p,b),cv=(p.x-a.x)*(b.y-p.y)-(p.y-a.y)*(b.x-p.x)>0?1:-1,dx=u.x+v.x,dy=u.y+v.y,d=Math.hypot(dx,dy)||1,sh=Math.min(u.l,v.l)/k;
+   o+=`<circle cx="${p.x}" cy="${p.y}" r="${(h?8:mode?5:3)*k}" fill="${h?HOT:'var(--fill)'}" stroke="${h||mode?HOT:INK}" stroke-width="${1.5*k}"/>`;const lx=p.x+cv*dx/d*18*k,ly=p.y+cv*dy/d*18*k;if(h||!(tab==='room'&&pan==='areas')&&(n<11&&sh>12||sh>30)&&frei(lx,ly,11*k,13*k))o+=tx(p.x+cv*dx/d*18*k,p.y+cv*dy/d*18*k,L(i),h?HOT:'var(--mut)',h?17:13,0,cv>0?'var(--fill)':'var(--bg)')});
+  // Maßstabsbalken
+  if(R.ms.length){const m=[1000,500,200,100,50,20].find(m=>m/k<110)||10,x=X+10*k,y=Y+VH-12*k,q=m/4;o+=`<rect x="${x}" y="${y}" width="${m}" height="${5*k}" fill="var(--fill)" stroke="${INK}" stroke-width="${k}"/><path d="M${x} ${y}h${q}v${5*k}h${-q}zM${x+2*q} ${y}h${q}v${5*k}h${-q}z" fill="${INK}"/>`+tx(x+m+16*k,y+2*k,m>=100?m/100+' m':m+' cm',INK,13)}}
+ svg.setAttribute('viewBox',VB.join(' '));svg.innerHTML=o;status()}
+function say(t,c){const m=$('msg');m.hidden=!!R.closed&&(!!tg&&!warn||!!pick&&tab==='mess'||!!warn)&&c!==1;m.textContent=t;m.className=c===1?'bad':c===2?'ok':''}
+function status(){if(!R.closed)return say(R.pts.length<3?'Tippe die Ecken der Reihe nach an. Ziehen verschiebt das Blatt.':R.rules.length?'Blaues Zeichen: Wand ist ausgerichtet, antippen löst es. Erste Ecke antippen zum Schließen.':'Weitere Ecken antippen. Zum Schließen die erste Ecke antippen.');
+ if(A.cross)return say(`Wände kreuzen sich: ${L(A.cross[0])}–${L((A.cross[0]+1)%R.pts.length)} und ${L(A.cross[1])}–${L((A.cross[1]+1)%R.pts.length)}.`,1);
+ if(pick&&tab==='mess')return say(`Von Ecke ${N(pick)}: zweite Ecke antippen.`);
+ if(mode==='beam')return say(mul.length?`Träger an ${mul.map(N).join(', ')}. Weitere Ecken oder „Weiter“.`:'Träger: die 2 bis 4 Ecken antippen, zwischen denen er liegt.');if(mode==='cut')return say(mul.length?`Grenze von ${N(mul[0])} nach: zweite Ecke antippen.`:'Grenze: zwei gegenüberliegende Ecken antippen.');if(ed)return say('Wie heißt dieser Bereich?');if(tab==='room'&&pan==='areas')return say('Bereich antippen, um ihn zu benennen.');
+ if(tab==='room'&&mul.length)return say(mul.length===1?`Ecke ${N(mul[0])}. Für Regeln weitere Ecken antippen.`:`${mul.map(N).join(', ')} ausrichten:`);
+ if(tab==='open'&&!(tg&&tg.k==='o'))return say(sel?`Wand ${N(sel)}–${L((ix(sel)+1)%R.pts.length)}: Was ist dort?`:'Wand antippen für Tür und Fenster.');
+ if(A.bad)return say('Die Maße widersprechen sich, siehe „Prüfen“.',1);if(A.flip.length)return say(`Wand ${L(A.flip[0])}–${L((A.flip[0]+1)%R.pts.length)} ist umgeklappt, siehe „Prüfen“.`,1);if(tab==='room')return say('Ecke oder Wand antippen.');if(A.missing>0)return say((A.missing===1?'Noch 1 Maß nötig':`Noch ${A.missing} Maße nötig`)+(A.lap?', Skizze überlappt noch':''));
+ if(A.control)return say(`Raum bestimmt: ${de(A.area,2)} m². Kontrollmaß empfohlen.`);say(`Raum geprüft: ${de(A.area,2)} m²`,2)}
+// ---------- Bedienfeld ----------
+const K=d=>`<button data-k="${d}">${d}</button>`,pad=x=>`<div class="pad">${['1','2','3'].map(K).join('')}<button class="f" data-c="del" aria-label="Ziffer löschen">${Icon('del',26)}</button>${['4','5','6'].map(K).join('')}<button class="f" data-c="${x[0]}">${x[1]}</button>${['7','8','9'].map(K).join('')}<button class="ok" data-c="ok">OK</button>${K(',')}<button class="n0" data-k="0">0</button></div>`;
+const val=cur=>`<div class="val"><span>${buf?esc(buf):`<em>${cur!=null?fmt(cur).split(' ')[0]:'0'}</em>`}</span><button data-c="unit" aria-label="Einheit wechseln, jetzt ${store.unit}">${store.unit}</button></div>`;
+const kopf=(t,u,cur,n)=>`<div class="tg">${n?`<button data-c="prev" aria-label="Vorherige Wand">${Icon('back')}</button>`:'<span></span>'}<div><b>${t}</b><small>${u}</small></div>${val(cur)}${n?`<button data-c="next" aria-label="Nächste Wand" style="transform:scaleX(-1)">${Icon('back')}</button>`:'<span></span>'}</div>`;
+// Buchstabenliste: einzeilig und nur auf Wunsch, Antippen in der Skizze geht immer
+const abc=(list,cls='')=>store.abc?`<div class="rw abc ${cls}">${list}</div>`:'';
+const abcB=t=>V(`data-c="abc" aria-expanded="${!!store.abc}"`,'abc',t),X='<button class="x" data-c="nosel" aria-label="Auswahl aufheben">'+Icon('x')+'</button>',ex=(k,t,i='list')=>V(`data-pan="${k}" aria-expanded="${pan===k}"`,i,t);
+function sheet(){const s=$('sheet');let h='';const alt=s.offsetHeight;$('undo').setAttribute('aria-disabled',!hist.length);$('tabs').hidden=!R.closed;$('lupe').hidden=!R.closed||!tg||tg.k!=='m'&&tg.k!=='o';$('lupe').setAttribute('aria-pressed',zoom&&!cam);$('fit').hidden=!cam;$('zin').hidden=$('zout').hidden=R.closed;
+ if(R.closed){const c=$('tabs').querySelector('[data-t=check]');c.querySelector('i')?.remove();if(A.bad||A.cross||A.flip.length)c.insertAdjacentHTML('beforeend','<i>!</i>');$('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab))}
+ if(!R.closed)h=R.pts.length?`<div class="two"><button class="sec" data-c="pop">Letzte Ecke weg</button><button class="big" data-c="close"${R.pts.length<3?' hidden':''}>Raum schließen</button></div>`:`<div class="box"><p>Oder mit einer Grundform starten. Die Größe ist egal, sie kommt mit den Maßen.</p><div class="two"><button class="sec" data-f="0">${Icon('rect')}Rechteck</button><button class="sec" data-f="1">${Icon('ell')}L-Form</button><button class="sec" data-f="2">${Icon('nische')}Mit Nische</button><button class="sec" data-f="3">${Icon('schraeg')}Schräge Ecke</button></div></div>`;
+ else if(warn)h=`<div class="warn"><b>${fmt(warn.v)}?</b> ${esc(warn.t)}</div><div class="two" style="padding-bottom:8px"><button class="big" data-c="redo">Neu messen</button><button class="sec" data-c="force">Trotzdem speichern</button></div>`;
+ else if(pick&&tab==='mess')h=`<div class="pk"><p>Von Ecke ${N(pick)}: zweite Ecke in der Skizze antippen oder hier wählen.</p><div class="ab">${R.pts.map((p,i)=>p.id===pick?'':`<button data-to="${p.id}">${L(i)}</button>`).join('')}</div><button data-c="nopick">Abbrechen</button></div>`;
+ else if(tg&&tg.k==='o'){const o=tg.o,f=of(o);h=kopf(OF[tg.f],o.p?'Träger '+o.p.map(N).join(', '):tg.f==='d'?`${esc(kn(o.kind))}, ab Ecke ${N(o.a)} (Punkt)`:`${esc(kn(o.kind))}, ${f.indexOf(tg.f)+1} von ${f.length}`,o[tg.f],0)+pad('hsu'.includes(tg.f)&&o[tg.f]==null?['onext','Später']:['opno','Abbruch'])}
+ else if(tab==='mess'){if(tg){const m=tg.k==='m'&&R.ms.find(m=>Solver.same(m,tg.a,tg.b)),w=tg.k==='m'&&wallOf(tg.a,tg.b),t=tg.k==='h'?(tg.w?'Höhe '+esc(F.find(f=>f.w===tg.w)?.name||'Bereich'):'Deckenhöhe'):(w?'Wand ':'Diagonale ')+N(tg.a)+'–'+N(tg.b),u=tg.k==='h'?'Boden bis Decke':m?'schon gemessen':{fehlt:'jetzt messen',diag:'für schräge Ecken',kontrolle:w?'zur Kontrolle':'prüft rechte Winkel'}[tg.why]||'';
+   h=kopf(t,(A.missing>0&&tg.k==='m'&&!m?'noch '+A.missing+', ':'')+u,tg.k==='h'?(tg.w?F.find(f=>f.w===tg.w)?.h:R.h):m?m.v:null,1)+pad(m?['rm','Maß weg']:['skip','Später'])}
+  else if(A.missing>0)h=`<div class="box"><p>${A.missing===1?'1 Maß ist':A.missing+' Maße sind'} noch offen und zurückgestellt.</p><div class="two"><button class="sec" data-c="next">Wände durchgehen</button><button class="big" data-c="gomess">Jetzt messen</button></div></div>`;
+  else h=`<div class="box"><p>${A.bad?'Alle Maße sind drin, aber sie widersprechen sich.':'Alle nötigen Maße sind drin.'} Tippe eine Wand oder zwei Ecken an, um weiter zu messen.</p><div class="two"><button class="sec" data-c="next">Wände durchgehen</button><button class="big" data-c="${A.bad?'gocheck':'goopen'}">${A.bad?'Prüfen':'Einbauten'}</button></div></div>`}
+ else if(tab==='check'){const it=[];if(A.cross)it.push('<p>Die Skizze überschneidet sich. Ziehe unter „Raum“ eine Ecke zurecht oder prüfe die letzten Maße.</p>');
+  for(const i of A.flip)it.push(`<div class="it"><div>Wand ${L(i)}–${L((i+1)%R.pts.length)} ist umgeklappt<small>Rechnerisch läuft sie andersherum als gezeichnet. Miss sie nach, dann zeigt sich das falsche Maß.</small></div><button data-go="${R.pts[i].id}|${R.pts[(i+1)%R.pts.length].id}">Messen</button></div>`);
+  if(A.bad){it.push(`<p>${A.conf.length>1?'Eines dieser Maße ist wahrscheinlich falsch:':A.conf.length?'Dieses Maß ist wahrscheinlich falsch:':A.several?'Mehrere Maße passen nicht zusammen. Miss am besten die Wände der Reihe nach neu'+(R.rules.length?' oder löse eine Regel.':'.'):'Die Maße passen nicht zu den angenommenen rechten Winkeln.'}</p>`);
+   for(const c of A.conf){const m=R.ms[c.k];it.push(`<div class="it"><div>${wallOf(m.a,m.b)?'Wand':'Diagonale'} ${N(m.a)}–${N(m.b)}: ${fmt(m.v)}<small>passend wären etwa ${fmt(c.exp)}</small></div><button data-go="${m.a}|${m.b}">Neu messen</button></div>`)}
+   if(A.rules.length<3||!A.angles)for(const q of A.rules)it.push(`<div class="it"><div>Oder die Regel stimmt nicht<small>${rt(R.rules[q])}</small></div><button data-gr="${R.rules[q].id}">Lösen</button></div>`);
+   if(A.angles)it.push(`<div class="it"><div>Oder der Raum ist schief<small>${A.angles==='all'?'Alle Ausrichtungen und rechten Winkel lösen':'Rechte Winkel nicht mehr annehmen'}</small></div><button data-c="noang">Lösen</button></div>`)}
+  if(A.missing>0)it.push(`<div class="it"><div>${A.missing===1?'1 Maß fehlt':A.missing+' Maße fehlen'}<small>${A.next?'nächstes: '+L(A.next.a)+'–'+L(A.next.b):'zurückgestellte Maße nachholen'}</small></div><button data-c="gomess">Messen</button></div>`);
+  else if(A.control&&A.next)it.push(`<div class="it"><div>Kontrollmaß ${L(A.next.a)}–${L(A.next.b)}<small>${A.open.length?A.open.length+' Maße sind noch durch nichts abgesichert':'prüft, ob die Ecken wirklich rechtwinklig sind'}</small></div><button data-c="gomess">Messen</button></div>`);
+  for(const o of[...R.ops,...R.beams]){const w=opWarn(o);if(w)it.push(`<div class="it"><div>${o.p?bn(o):esc(kn(o.kind))+' an Wand '+N(o.a)}<small>${w}</small></div><button data-op="${o.id}">Ändern</button></div>`)}
+  if(!R.h)it.push('<div class="it"><div>Deckenhöhe fehlt<small>wichtig für das 3D-Modell</small></div><button data-c="goh">Messen</button></div>');
+  if(!it.length)it.push(`<p>Alles stimmig. Größte Abweichung nach dem Ausgleich: ${de(A.mis,1)} cm.</p>`);
+  it.push(`<p style="color:var(--mut)">Fläche ${de(A.area,2)} m², Umfang ${de(A.walls.reduce((s,w)=>s+w.len,0)/100,2)} m${R.h?', Höhe '+fmt(R.h):''}</p>`);h=`<div class="box">${it.join('')}</div>`}
+ else if(mode){const n=mul.length;h=`<div class="rw">${mode==='beam'?`<button data-c="beamgo"${n<2||n>4?' hidden':''} class="big" style="min-height:44px">Weiter</button>`:''}<button data-c="nosel">Abbrechen</button></div>`}
+ else if(tab==='open'){const l=[...R.ops.filter(o=>!sel||o.a===sel),...(sel?[]:R.beams)];
+  h=(pan==='ops'?`<div class="pan">${l.map(o=>{const w=opWarn(o);return`<div class="it"><div>${o.p?bn(o):`${esc(kn(o.kind))} an ${N(o.a)}–${L((ix(o.a)+1)%R.pts.length)}`}<small>${o.p?(o.u?'Unterkante '+fmt(o.u):''):fmt(o.w)+' breit'+(o.h?', '+fmt(o.h)+' hoch':'')}${w?(o.p&&!o.u?'':', ')+w:''}</small></div><div>${o.p&&o.p.length===2?`<button data-side="${o.id}">Seite</button> `:''}<button data-op="${o.id}">Ändern</button> <button data-del="${o.id}">Weg</button></div></div>`}).join('')}</div>`:'')
+   +(sel?`<div class="rw">${V('data-new="Tür"','tuer','Tür')}${V('data-new="Fenster"','fenster','Fenster')}${V('data-new="Durchgang"','durch','Offener Durchgang')}${l.length?ex('ops','Liste '+l.length):''}${X}</div>`
+   :abc(R.pts.map((p,i)=>`<button data-w="${p.id}">${L(i)}–${L((i+1)%R.pts.length)}</button>`).join(''),'t')+`<div class="rw">${V('data-c="beam"','traeger','Träger einzeichnen')}${l.length?ex('ops','Liste '+l.length):''}${abcB('Wandliste')}</div>`)}
+ else if(ed){const a=F.find(f=>f.w===ed)||{};h=`<div class="rw">${['Wohnzimmer','Essbereich','Küche','Flur','Treppenhaus','Bad','Büro','Abstellraum'].map(x=>`<button data-nm="${x}" aria-pressed="${a.name===x}">${x}</button>`).join('')}</div><div class="rw"><input id="an" aria-label="Name des Bereichs" placeholder="Eigener Name" maxlength="30" autocomplete="off" value="${esc(a.name||'')}"><button data-c="ah">${a.h?'Höhe '+fmt(a.h):'Eigene Höhe'}</button><button class="x" data-c="edok" aria-label="Fertig">${Icon('ok')}</button></div>`}
+ else if(rw)h=`<div class="warn">${esc(rw.m)}</div><div class="two" style="padding-bottom:8px"><button class="big" data-c="norw">Abbrechen</button><button class="sec" data-rf="${rw.t}">Trotzdem festlegen</button></div>`;
+ else{const m=mul.length,rb=(t,x)=>V(`data-r="${t}" aria-pressed="${has(t)}"`,t,x),p=m===1&&R.pts[ix(mul[0])],x=X;
+  h=abc(R.pts.map((q,i)=>`<button data-p="${q.id}" aria-pressed="${mul.includes(q.id)}">${L(i)}</button>`).join(''));
+  if(m===1)h+=`<div class="rw">${byRule(ix(mul[0]))?'':V(`data-c="ang" aria-pressed="${!!p.r}"`,'ang','Rechtwinklig')}${V('data-c="ins"','ins','Neue Ecke')}${V('data-c="delp"','trash','Ecke löschen')}${x}</div>`;
+  else if(m)h+=`<div class="rw">${rb('h','Waagerecht')}${rb('v','Senkrecht')}${m>2?rb('l','Flucht'):''}${x}</div>`;
+  else{if(pan==='rules')h=`<div class="pan">${R.rules.map(g=>`<div class="it"><div>${rt(g)}</div><button data-gr="${g.id}">Weg</button></div>`).join('')||'<p>Keine Regeln gesetzt.</p>'}</div>`+h;
+   if(pan==='areas')h=(areaL?`<div class="pan">${F.map((f,i)=>`<div class="it"><div>${esc(f.name||(F.length>1?'Ohne Namen':R.name||'Raum'))}<small>${A.missing>0?'Fläche nach dem Messen':de(f.m2,2)+' m²'}${f.h||R.h?', Höhe '+fmt(f.h||R.h):''}</small></div><button data-ed="${f.w}">Name</button></div>`).join('')}${R.cuts.map(c=>`<div class="it"><div>Grenze ${N(c.a)}–${N(c.b)}</div><button data-dc="${c.id}">Weg</button></div>`).join('')}</div>`:'')+`<div class="rw">${V('data-c="cut"','cut','Bereich teilen')}${V(`data-c="areaL" aria-expanded="${areaL}"`,'list','Liste '+F.length)}</div>`+h;
+   if(pan==='more')h=(confirmDel?`<div class="rw"><button data-c="delyes" class="red">Endgültig löschen</button></div><div class="rw"><button data-c="delno" class="big" style="min-height:52px">Raum behalten</button></div>`:`<div class="rw">${V('data-c="goh"','hoch',R.h?'Höhe '+fmt(R.h):'Deckenhöhe')}${V('data-c="exp"','export','Exportieren')}${abcB('Ecken-Liste')}</div><div class="rw">${V('data-c="delroom"','trash','Raum löschen','red')}</div>`)+h;
+   h+=`<div class="rw">${ex('areas','Bereiche'+(F.length>1?' '+F.length:''),'areas')}${ex('rules','Regeln '+R.rules.length,'rules')}${ex('more','Mehr','more')}</div>`}}
+ s.style.height=pick&&tab==='mess'&&alt>200?alt+'px':'';s.style.overflow=pick?'auto':'';s.innerHTML=h}
+// Gerade gezeichnete Wände bekommen ihre Regel sofort
+function auto2(i,j){const a=R.pts[i],b=R.pts[j];if(!a||!b||a===b)return;const t=Math.abs(a.y-b.y)<.5?'h':Math.abs(a.x-b.x)<.5?'v':0;if(t&&!R.rules.some(g=>g.t!=='l'&&g.p.includes(a.id)&&g.p.includes(b.id)))R.rules.push({id:uid(),t,p:[a.id,b.id]})}
+const edgeRule=(a,b)=>R.rules.find(g=>g.t!=='l'&&g.p.includes(a.id)&&g.p.includes(b.id));
+const byRule=i=>{const n=R.pts.length,p=R.pts[i],u=edgeRule(R.pts[(i+n-1)%n],p),v=edgeRule(p,R.pts[(i+1)%n]);return!!u&&!!v&&u.t!==v.t};
+// Regeln wie im CAD: waagerecht, senkrecht, in einer Flucht
+const mkRules=t=>{const id=mul.filter(m=>ix(m)>=0),p=i=>R.pts[ix(i)];
+ if(t!=='l'){const s=id.slice().sort((a,b)=>t==='h'?p(a).x-p(b).x:p(a).y-p(b).y);return s.slice(1).map((b,i)=>({id:uid(),t,p:[s[i],b]}))}
+ let best=[id[0],id[1]],d=0;id.forEach(a=>id.forEach(b=>{const e=Math.hypot(p(a).x-p(b).x,p(a).y-p(b).y);if(e>d){d=e;best=[a,b]}}));return id.filter(i=>!best.includes(i)).map(i=>({id:uid(),t,p:[...best,i]}))};
+const eq=(a,b)=>a.t===b.t&&(a.t==='l'?a.p.slice().sort().join()===b.p.slice().sort().join():a.p.slice().sort().join()===b.p.slice().sort().join());
+const has=t=>mul.length>(t==='l'?2:1)&&mkRules(t).every(g=>R.rules.some(o=>eq(o,g)));
+function setRule(t,force){const g=mkRules(t);if(has(t)){snap();R.rules=R.rules.filter(o=>!g.some(x=>eq(x,o)));save();return run()}
+ const add=g.filter(x=>!R.rules.some(o=>eq(o,x))),n=R.rules.concat(add);
+ if(!force){for(const x of add)if(x.t!=='l'&&wallOf(...x.p)){const a=R.pts[ix(x.p[0])],b=R.pts[ix(x.p[1])],dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);if(x.t==='h'?dy>dx:dx>dy){rw={t,m:`Wand ${N(x.p[0])}–${N(x.p[1])} verläuft eher ${x.t==='h'?'senkrecht':'waagerecht'}. Die Regel würde den Raum stark verdrehen.`};return draw()}}
+  if(!A.bad){const S=Solver.solve({...R,rules:n});if(S.mis>1.2){rw={t,m:`Das passt nicht zu den Maßen und rechten Winkeln. Es bleiben etwa ${de(S.mis,1)} cm Abweichung.`};return draw()}
+   const Q=Solver.poly(S.X),xs=R.pts.map(p=>p.x),ys=R.pts.map(p=>p.y),D=Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)),mv=Math.max(...R.pts.map((p,i)=>Math.hypot(p.x-Q[i][0],p.y-Q[i][1])));if(mv>D*.15){rw={t,m:'Das würde den Raum stark verformen. Sind die richtigen Ecken gewählt?'};return draw()}if(!A.cross&&Solver.selfCross(Q)){rw={t,m:'Damit würden sich Wände kreuzen.'};return draw()}}}
+ snap();rw=null;R.rules=n;apply();save();run()}
+const tog=id=>{mul=mul.includes(id)?mul.filter(m=>m!==id):[...mul,id];rw=null;sel=mul.length===1?mul[0]:null};
+let confirmDel=false,areaL=false;
+const steps=d=>{if(buf)return say('Erst OK tippen oder den Wert löschen.',1);const n=R.pts.length;let i=tg&&tg.k==='m'&&wallOf(tg.a,tg.b)?((ix(tg.a)+1)%n===ix(tg.b)?ix(tg.a):ix(tg.b)):d>0?-1:0;i=(i+d+n)%n;tg=mT(i,(i+1)%n);buf='';draw()};
+const shape=k=>[[[0,0],[400,0],[400,300],[0,300]],[[0,0],[240,0],[240,180],[420,180],[420,400],[0,400]],[[0,0],[400,0],[400,300],[260,300],[260,240],[140,240],[140,300],[0,300]],[[0,0],[300,0],[400,100],[400,320],[0,320]]][k];
+function close(){snap();const P=R.pts;if(Solver.area(P.map(p=>[p.x,p.y]))<0)P.reverse();const n=P.length;P.forEach((p,i)=>{const a=P[(i+n-1)%n],b=P[(i+1)%n],c=((a.x-p.x)*(b.x-p.x)+(a.y-p.y)*(b.y-p.y))/(Math.hypot(a.x-p.x,a.y-p.y)*Math.hypot(b.x-p.x,b.y-p.y)||1);p.r=Math.abs(c)<.09});auto2(n-1,0);P.forEach((p,i)=>{if(byRule(i))p.r=false});R.closed=true;cam=null;save();tab='mess';tg=null;run()}
+const C={areaL(){areaL=!areaL;draw()},abc(){confirmDel=false;store.abc=!store.abc;local();draw()},del(){buf=buf.slice(0,-1);draw()},unit(){store.unit=store.unit==='m'?'cm':'m';local();draw()},ok(){enter()},force(){const v=warn.v;warn=null;buf=String(store.unit==='m'?v/100:v);enter(1)},redo(){warn=null;buf='';draw()},
+ skip(){if(tg.w){tg=null;tab='room';pan='areas';return run()}skip.add(tg.k==='h'?'h':[tg.a,tg.b].sort().join('|'));tg=null;run()},rm(){snap();R.ms=R.ms.filter(m=>!Solver.same(m,tg.a,tg.b));buf='';save();run(1)},prev(){steps(-1)},next(){steps(1)},nopick(){pick=null;run()},nosel(){sel=null;mul=[];rw=mode=null;draw()},beam(){mode='beam';mul=[];sel=null;pan=null;draw()},beamgo(){const o={id:uid(),kind:'Träger',p:mul.slice(),s:1,w:null,u:null};const q=Plan.shape(R,{...o,w:20});if(o.p.length===2){const m=s=>{const z=Plan.shape(R,{...o,s,w:20}).P;return Solver.inside(R.pts.map(p=>[p.x,p.y]),(z[2][0]+z[3][0])/2,(z[2][1]+z[3][1])/2)};if(!m(1)&&m(-1))o.s=-1}mode=null;mul=[];sel=null;buf='';tg={k:'o',o,f:of(o)[0]};draw()},cut(){mode='cut';mul=[];sel=null;draw()},ah(){const w=ed;ed=null;buf='';tab='mess';tg={k:'h',w};draw()},edok(){ed=null;run()},norw(){rw=null;draw()},
+ onext(){nextOp()},opno(){tg=null;buf='';run(1)},pop(){snap();const p=R.pts.pop();R.rules=R.rules.filter(g=>!g.p.includes(p.id));save();run()},close,
+ gocheck(){tab='check';tg=null;draw()},goopen(){tab='open';tg=null;draw()},gomess(){skip.clear();tab='mess';tg=null;run()},goh(){tab='mess';buf='';tg={k:'h'};draw()},
+ noang(){snap();R.pts.forEach(p=>p.r=false);if(A.angles==='all')R.rules=[];apply();save();tab='mess';tg=null;run()},undo,
+ ang(){snap();const p=R.pts[ix(sel)];p.r=!p.r;apply();save();run()},
+ ins(){snap();const i=ix(sel),p=R.pts[i],q=R.pts[(i+1)%R.pts.length],id=uid();R.ms=R.ms.filter(m=>!Solver.same(m,p.id,q.id));if(R.sk&&R.sk[p.id]&&R.sk[q.id])R.sk[id]=[(R.sk[p.id][0]+R.sk[q.id][0])/2,(R.sk[p.id][1]+R.sk[q.id][1])/2];R.pts.splice(i+1,0,{id,x:(p.x+q.x)/2,y:(p.y+q.y)/2,r:false});sel=id;mul=[id];save();run()},
+ delp(){if(R.pts.length<4)return say('Ein Raum braucht mindestens drei Ecken.',1);snap();const n=R.pts.length,i=ix(sel);R.pts[(i+n-1)%n].r=R.pts[(i+1)%n].r=false;R.ms=R.ms.filter(m=>m.a!==sel&&m.b!==sel);R.ops=R.ops.filter(o=>o.a!==sel);R.rules=R.rules.filter(g=>!g.p.includes(sel));R.beams=R.beams.filter(b=>!b.p.includes(sel));R.cuts=R.cuts.filter(c=>c.a!==sel&&c.b!==sel);R.areas.forEach(a=>{if(a.w===sel)a.w=R.pts[(i+n-1)%n].id});R.pts.splice(i,1);sel=null;mul=[];save();run()},
+ exp(){exportiere([R])},delroom(){confirmDel=true;draw()},delno(){confirmDel=false;draw()},delyes(){confirmDel=false;R.deleted=true;lastDel=R.id;save();home()}};
+$('sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(!/^del(room|yes|no)$/.test(d.c||''))confirmDel=false;
+ if(d.k){if(d.k===','){if(!buf.includes(','))buf+=buf?',':'0,'}else if(buf.replace(',','').length<6)buf+=d.k;$('sheet').querySelector('.val span').textContent=buf;if(tg&&tg.k==='o')paint()}
+ else if(d.nm){snap();setArea(ed,{name:d.nm});save();run()}else if(d.ed){ed=d.ed;pan='areas';draw()}else if(d.dc){snap();R.cuts=R.cuts.filter(c=>c.id!==d.dc);save();run()}else if(d.side){snap();const b=R.beams.find(b=>b.id===d.side);b.s=-(b.s||1);save();run()}
+ else if(d.pan){pan=pan===d.pan?null:d.pan;draw()}else if(d.c)C[d.c]();else if(d.f!=null){R.pts=shape(+d.f).map(([x,y])=>({id:uid(),x:x+90,y:y+60}));R.rules=[];R.pts.forEach((p,i)=>auto2(i,(i+1)%R.pts.length));close()}
+ else if(d.to){tg=mT(ix(pick),ix(d.to));pick=null;buf='';draw()}else if(d.go){const[a,b]=d.go.split('|');tab='mess';buf='';tg={k:'m',a,b};draw()}
+ else if(d.w){sel=d.w;draw()}else if(d.p){tog(d.p);draw()}else if(d.r)setRule(d.r);else if(d.rf)setRule(d.rf,1);else if(d.gr){snap();R.rules=R.rules.filter(g=>g.id!==d.gr);apply();save();run()}else if(d.new){buf='';tg={k:'o',f:'d',o:{id:uid(),a:sel,kind:d.new}};draw()}
+ else if(d.op){const o=[...R.ops,...R.beams].find(o=>o.id===d.op);buf='';tab='open';sel=o.a||null;tg={k:'o',f:of(o)[0],o:{...o}};draw()}else if(d.del){snap();R.ops=R.ops.filter(o=>o.id!==d.del);R.beams=R.beams.filter(o=>o.id!==d.del);save();run()}};
+$('sheet').oninput=e=>{if(e.target.id==='an'){setArea(ed,{name:e.target.value.trim()});save();F=Plan.faces(R);paint()}};
+$('sheet').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='an'){e.target.blur();ed=null;run()}};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;tg=null;warn=null;buf='';pick=sel=null;mul=[];rw=pan=mode=ed=null;confirmDel=false;run()};
+$('undo').onclick=()=>undo();$('gone').querySelector('button').onclick=()=>{const r=store.rooms[lastDel];lastDel=null;if(r){r.deleted=false;save(r)}home()};
+$('lupe').onclick=()=>{zoom=cam?true:!zoom;cam=null;draw()};
+$('fit').onclick=()=>{cam=null;zoom=false;if(!R.closed&&R.pts.length>1){view();const x=R.pts.map(p=>p.x),y=R.pts.map(p=>p.y),x0=Math.min(...x),x1=Math.max(...x),y0=Math.min(...y),y1=Math.max(...y);if(x0<0||y0<0||x1>VB[2]||y1>VB[3]){const w=Math.max((x1-x0)*1.4,(y1-y0)*1.4*W/H,300);cam=[(x0+x1-w)/2,(y0+y1-w*H/W)/2,w]}}draw()};
+const zoomAt=(f,cx=W/2,cy=H/2)=>{const w=Math.min(8000,Math.max(80,VB[2]*f)),x=VB[0]+cx*VB[2]/W,y=VB[1]+cy*VB[2]/W;cam=[x-cx*w/W,y-cy*w/W,w];draw()};
+$('zin').onclick=()=>zoomAt(1/1.4);$('zout').onclick=()=>zoomAt(1.4);
+svg.onwheel=e=>{if(!R)return;e.preventDefault();const b=svg.getBoundingClientRect();zoomAt(e.deltaY>0?1.12:1/1.12,e.clientX-b.left,e.clientY-b.top)};
+addEventListener('gesturestart',e=>e.preventDefault());
+addEventListener('keydown',e=>{if(!R||e.target.tagName==='INPUT'||!tg||warn)return;const k=e.key==='.'?',':e.key,b=$('sheet').querySelector(/^[\d,]$/.test(k)?`[data-k="${k}"]`:k==='Backspace'?'[data-c=del]':k==='Enter'?'[data-c=ok]':'x');if(b){e.preventDefault();b.click()}});
+// ---------- Antippen und Ziehen ----------
+const at=e=>{const r=svg.getBoundingClientRect();return{x:VB[0]+(e.clientX-r.left)*VB[2]/r.width,y:VB[1]+(e.clientY-r.top)*VB[3]/r.height}};
+const near=(q,m)=>{let b=null,d=m*px(1);R.pts.forEach((p,i)=>{const e=Math.hypot(p.x-q.x,p.y-q.y);if(e<d){d=e;b=i}});return b};
+const nearWall=q=>{let b=null,d=30*px(1);R.pts.forEach((p,i)=>{const r=R.pts[(i+1)%R.pts.length],l=(r.x-p.x)**2+(r.y-p.y)**2||1,t=Math.max(0,Math.min(1,((q.x-p.x)*(r.x-p.x)+(q.y-p.y)*(r.y-p.y))/l)),e=Math.hypot(p.x+t*(r.x-p.x)-q.x,p.y+t*(r.y-p.y)-q.y);if(e<d){d=e;b=i}});return b};
+function fang(q,i){const g=px(1)>.9?10:5,m=Math.min(60,15*px(1));q={x:Math.round(q.x/g)*g,y:Math.round(q.y/g)*g};const n=R.pts.length,o=R.closed?[R.pts[(i+n-1)%n],R.pts[(i+1)%n]]:[R.pts[i-1],R.pts[i+1],i>1?R.pts[0]:null];for(const p of o)if(p){const dx=Math.abs(q.x-p.x),dy=Math.abs(q.y-p.y),nb=p!==R.pts[0]||n<3,lx=nb?Math.max(m,dy*.14):m,ly=nb?Math.max(m,dx*.14):m;if(dx<lx)q.x=p.x;if(dy<ly)q.y=p.y}return q}
+// Ein Finger: Ecke antippen oder ziehen, auf freier Fläche schieben. Zwei Finger: schieben und zoomen.
+const fing=new Map();let pinch=null,ruhe=false;
+const two=()=>{const b=svg.getBoundingClientRect(),[p,q]=[...fing.values()];return{x:(p.x+q.x)/2-b.left,y:(p.y+q.y)/2-b.top,d:Math.hypot(p.x-q.x,p.y-q.y)||1}};
+svg.onpointerdown=e=>{if(!R)return;document.activeElement?.blur?.();fing.set(e.pointerId,{x:e.clientX,y:e.clientY});try{svg.setPointerCapture(e.pointerId)}catch{}
+ if(fing.size===2){if(drag?.moved&&!drag.pan){R.pts.forEach((p,j)=>Object.assign(p,drag.alt[j]));if(R.closed)hist.pop()}drag=null;ruhe=true;const t=two();pinch={...t,vb:VB.slice()};return}
+ if(ruhe||fing.size>2)return;const q=at(e),i=near(q,28);drag={i,q,x:e.clientX,y:e.clientY,moved:false,vb:VB.slice(),alt:R.pts.map(p=>({x:p.x,y:p.y}))}};
+svg.onpointermove=e=>{if(!R||!fing.has(e.pointerId))return;fing.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pinch&&fing.size===2){const t=two(),v=pinch.vb,w=Math.min(8000,Math.max(80,v[2]*pinch.d/t.d)),x=v[0]+pinch.x*v[2]/W,y=v[1]+pinch.y*v[2]/W;cam=[x-t.x*w/W,y-t.y*w/W,w];view();$('fit').hidden=false;return paint()}
+ if(!drag||!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<9)return;
+ if(!drag.moved){drag.moved=true;drag.pan=drag.i==null||R.closed&&(R.ms.length>0||tab!=='room');if(!drag.pan&&R.closed)snap()}
+ if(drag.pan){const v=drag.vb;cam=[v[0]-(e.clientX-drag.x)*v[2]/W,v[1]-(e.clientY-drag.y)*v[2]/W,v[2]];view();$('fit').hidden=false;return paint()}
+ const q=R.rules.length&&R.closed?at(e):fang(at(e),drag.i);Object.assign(R.pts[drag.i],q);if(R.rules.length){const S=Solver.solve({pts:R.pts,ms:[],rules:R.rules},{noR:true,pin:{i:drag.i,...q}});R.pts.forEach((p,j)=>{p.x=S.X[2*j];p.y=S.X[2*j+1]})}run(1)};
+const lift=e=>{fing.delete(e.pointerId);if(fing.size<2)pinch=null;if(!fing.size&&ruhe){ruhe=false;drag=null;draw();return true}return ruhe};
+svg.onpointercancel=e=>{if(!R||lift(e))return;drag=null;run()};
+svg.onpointerup=e=>{if(!R||lift(e))return;const d=drag;drag=null;if(!d)return;if(d.pan)return draw();if(d.moved){if(!R.closed){auto2(d.i-1,d.i);auto2(d.i,d.i+1)}save();run();return}if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>14)return;const{q,i}=d;
+ if(!R.closed){if(i===0&&R.pts.length>2)return close();const eng=near(q,18);if(eng!=null)return say(`Zu nah an der ${eng+1}. Ecke. Für kleine Nischen vergrößern.`,1);const g=R.rules.find(g=>{const a=R.pts[ix(g.p[0])],b=R.pts[ix(g.p[1])];return a&&b&&Math.hypot((a.x+b.x)/2-q.x,(a.y+b.y)/2-q.y)<20*px(1)});if(g){snap();R.rules=R.rules.filter(x=>x!==g);save();return run()}const p=fang(q,R.pts.length);if(R.pts.some(o=>o.x===p.x&&o.y===p.y))return;snap();R.pts.push({id:uid(),...p});auto2(R.pts.length-2,R.pts.length-1);save();return run()}
+ if(tg&&tg.k==='o')return;
+ if(buf&&tg&&!warn)return say('Erst OK tippen oder den Wert löschen.',1);
+ if(mode){if(i==null)return;tog(R.pts[i].id);sel=null;if(mode==='beam'&&mul.length>4)mul.shift();if(mode==='cut'&&mul.length===2){const[a,b]=mul;mul=[];if(cutOk(a,b)){snap();R.cuts.push({id:uid(),a,b});mode=null;pan='areas';save();return run()}draw();return say('Zwischen diesen Ecken geht keine Grenze, wähle zwei andere.',1)}return draw()}
+ if(ed||pan==='areas'){const f=F.find(f=>Plan.inside(f.P,q.x,q.y));if(f&&f.w){ed=f.w;return draw()}}
+ warn=null;buf='';const w=nearWall(q),ci=near(q,18);
+ if(tab==='check')tab='mess';
+ if(tab==='mess'){if(ci!=null){const id=R.pts[ci].id;if(pick&&pick!==id){tg=mT(ix(pick),ci);pick=null}else{pick=id;tg=null}return draw()}if(w!=null){pick=null;tg=mT(w,(w+1)%R.pts.length);draw()}}
+ else if(tab==='open'){if(w!=null){sel=R.pts[w].id;draw()}}else{const c=ci??(w==null?i:null);if(c!=null)tog(R.pts[c].id);else if(w!=null){mul=[R.pts[w].id,R.pts[(w+1)%R.pts.length].id];sel=null;rw=null}draw()}};
+// ---------- Export ----------
+const json=rs=>JSON.stringify({format:'haus-aufmass',version:2,einheit:'cm',achsen:'x nach rechts, y nach unten, Ecken im Uhrzeigersinn',raeume:rs.map(r=>{const S=Solver.analyse(r),n=id=>L(r.pts.findIndex(p=>p.id===id)),f=x=>Math.round(x*10)/10,x0=Math.min(...S.P.map(p=>p[0])),y0=Math.min(...S.P.map(p=>p[1]));return{id:r.id,name:r.name,hoehe:r.h,status:S.bad?'widerspruch':S.missing>0?'unvollstaendig':S.control?'bestimmt':'geprueft',ecken:S.P.map((p,i)=>({ecke:L(i),x:f(p[0]-x0),y:f(p[1]-y0),rechterWinkel:!!r.pts[i].r})),messungen:r.ms.map(m=>({von:n(m.a),nach:n(m.b),wert:m.v})),oeffnungen:r.ops.map(o=>({art:o.kind,wandAb:n(o.a),abstand:o.d||0,breite:o.w,hoehe:o.h??null,bruestung:o.s??0})),traeger:(r.beams||[]).map(b=>{const q=Plan.shape({...r,pts:r.pts.map((p,i)=>({...p,x:S.P[i][0]-x0,y:S.P[i][1]-y0}))},b);return{ecken:b.p.map(n),breite:q&&q.w?f(q.w):null,unterkante:b.u,umriss:q?q.P.map(p=>p.map(f)):null}}),bereiche:Plan.faces({...r,pts:r.pts.map((p,i)=>({...p,x:S.P[i][0],y:S.P[i][1]}))}).map(a=>({name:a.name||r.name,flaeche:f(a.m2*10)/10,hoehe:a.h||r.h,ecken:a.f.map(i=>L(i))})),regeln:(r.rules||[]).map(g=>({art:{h:'waagerecht',v:'senkrecht',l:'flucht'}[g.t],ecken:g.p.map(n)}))}}),appdaten:rs},null,1);
+async function exportiere(rs){const t=json(rs),nm=(rs.length===1?rs[0].name:'haus').replace(/[^\wäöüÄÖÜß -]/g,'')||'raum',m=R?x=>say(x,2):x=>$('sync').textContent=x;
+ if(dl){try{await dl.save({filename:nm+'.json',data:t});return m('Datei gespeichert.')}catch{}}
+ if(!self.claude){try{const d=new File([t],nm+'.json',{type:'application/json'});if(navigator.canShare?.({files:[d]})){await navigator.share({files:[d]});return m('Exportiert.')}const a=document.createElement('a');a.href=URL.createObjectURL(d);a.download=d.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);return m('Datei gespeichert.')}catch(e){if(e.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(t);m('Export ist in der Zwischenablage.')}catch{m('Export wurde nicht gespeichert. Bitte noch einmal versuchen.')}}
+// Import: übernimmt Räume aus einem Export, die neuere Fassung gewinnt
+const gut=r=>r&&typeof r.id==='string'&&/^[\w-]{1,40}$/.test(r.id)&&Array.isArray(r.pts)&&r.pts.length<200&&r.pts.every(p=>/^[\w-]{1,40}$/.test(p.id)&&isFinite(p.x)&&isFinite(p.y))&&Array.isArray(r.ms);
+$('imp').onclick=()=>$('impf').click();
+$('impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let t='';try{const l=(JSON.parse(await f.text()).appdaten||[]).filter(gut);let n=0;for(const r of l){const me=store.rooms[r.id];if(me&&!me.deleted&&(me.updated||0)>=(r.updated||0))continue;r.deleted=false;save(norm(r));n++}t=l.length?n?`${n===1?'1 Raum':n+' Räume'} importiert.`:'Diese Räume sind hier schon aktuell.':'In der Datei sind keine Räume aus dieser App.'}catch{t='Die Datei konnte nicht gelesen werden.'}home();$('sync').textContent=t};
+$('expall').onclick=()=>exportiere(live().filter(r=>r.closed));
+const ro=new ResizeObserver(()=>{if(R&&!drag)draw()});ro.observe($('cv'));
+home();
+// Als installierte App: offline verfügbar, neue Fassung lädt, sobald kein Raum offen ist
+if(!self.claude&&'serviceWorker'in navigator&&location.protocol==='https:'||location.hostname==='localhost'){navigator.storage?.persist?.();const alt=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!alt)return;if(!R)location.reload();else $('back').addEventListener('click',()=>location.reload())})}
+}</script></body></html>

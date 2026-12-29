@@ -1,0 +1,97 @@
+// Ausgleichsrechnung für Raum-Aufmaße. Längen in cm, y zeigt nach unten, Ecken im Uhrzeigersinn.
+// room = {pts:[{id,x,y,r}], ms:[{a,b,v}], rules:[{id,t:'h'|'v'|'l',p:[ids]}]}  h waagerecht, v senkrecht, l in einer Flucht (p[2] auf p[0]-p[1])
+//  r = rechter Winkel angenommen
+const Solver=(()=>{
+const SM=.5,SR=.5; // Standardabweichung Messung / rechter Winkel (seitliche Abweichung am kürzeren Schenkel)
+const hyp=Math.hypot,idx=(p,id)=>p.findIndex(q=>q.id===id);
+const same=(m,a,b)=>(m.a===a&&m.b===b)||(m.a===b&&m.b===a);
+function eqs(room,o={}){const p=room.pts,n=p.length,E=[];
+ room.ms.forEach((m,k)=>{if(k!==o.skipM){const a=idx(p,m.a),b=idx(p,m.b);if(a>=0&&b>=0&&a!==b)E.push({t:'m',a,b,v:m.v,k})}});
+ if(!o.noR)p.forEach((q,i)=>{if(q.r&&i!==o.skipR)E.push({t:'r',i,a:(i+n-1)%n,b:(i+1)%n})});
+ if(!o.noG)(room.rules||[]).forEach((g,k)=>{if(k===o.skipG)return;const q=g.p.map(id=>idx(p,id));if(q.every(i=>i>=0))E.push({t:g.t,k,a:q[0],b:q[1],i:q[2]??q[0]})});
+ if(o.pin)E.push({t:'p',c:2*o.pin.i,v:o.pin.x},{t:'p',c:2*o.pin.i+1,v:o.pin.y});
+ if(o.pre)E.push(...o.pre);return E}
+function row(e,X){const J={};let r;
+ if(e.t==='m'){const dx=X[2*e.a]-X[2*e.b],dy=X[2*e.a+1]-X[2*e.b+1],d=hyp(dx,dy)||1e-6;r=(d-e.v)/SM;J[2*e.a]=dx/d/SM;J[2*e.a+1]=dy/d/SM;J[2*e.b]=-dx/d/SM;J[2*e.b+1]=-dy/d/SM}
+ else if(e.t==='e'){r=(X[2*e.b+e.o]-X[2*e.a+e.o]-e.v)/e.s;J[2*e.b+e.o]=1/e.s;J[2*e.a+e.o]=-1/e.s}
+ else if(e.t==='g'){const d=e.m-((X[2*e.b]-X[2*e.a])*e.u[0]+(X[2*e.b+1]-X[2*e.a+1])*e.u[1]);if(d>0){r=d/2;J[2*e.b]=-e.u[0]/2;J[2*e.b+1]=-e.u[1]/2;J[2*e.a]=e.u[0]/2;J[2*e.a+1]=e.u[1]/2}else r=0}
+ else if(e.t==='p'){r=(X[e.c]-e.v)/3;J[e.c]=1/3}
+ else if(e.t==='h'||e.t==='v'){const o=e.t==='h'?1:0;r=(X[2*e.a+o]-X[2*e.b+o])/SR;J[2*e.a+o]=1/SR;J[2*e.b+o]=-1/SR}
+ else{const f=e.t==='l'?()=>{const dx=X[2*e.b]-X[2*e.a],dy=X[2*e.b+1]-X[2*e.a+1];return(dx*(X[2*e.i+1]-X[2*e.a+1])-dy*(X[2*e.i]-X[2*e.a]))/(hyp(dx,dy)||1e-6)/SR}:()=>{const ux=X[2*e.a]-X[2*e.i],uy=X[2*e.a+1]-X[2*e.i+1],wx=X[2*e.b]-X[2*e.i],wy=X[2*e.b+1]-X[2*e.i+1],U=hyp(ux,uy)||1e-6,W=hyp(wx,wy)||1e-6;return(ux*wx+uy*wy)/Math.max(U,W)/SR};
+  r=f();for(const c of[2*e.a,2*e.a+1,2*e.i,2*e.i+1,2*e.b,2*e.b+1]){const h=1e-3,s=X[c];X[c]=s+h;const p=f();X[c]=s-h;const q=f();X[c]=s;J[c]=(p-q)/(2*h)}}
+ return{r,J}}
+function lin(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let j=i+1;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];const d=A[i][i]||1e-12;for(let j=i+1;j<n;j++){const f=A[j][i]/d;if(f){for(let k=i;k<n;k++)A[j][k]-=f*A[i][k];b[j]-=f*b[i]}}}
+ for(let i=n-1;i>=0;i--){for(let k=i+1;k<n;k++)b[i]-=A[i][k]*b[k];b[i]/=A[i][i]||1e-12}return b}
+// Gauß-Newton mit Dämpfung: Unbestimmtes bleibt nah an der Skizze
+function solve(room,o){const E=eqs(room,o),N=room.pts.length*2;let X=o?.start||room.pts.flatMap(p=>[p.x,p.y]);
+ const cost=X=>E.reduce((s,e)=>s+row(e,X).r**2,0);let c=cost(X),l=1e-3;
+ for(let it=0;it<80&&E.length;it++){const A=Array.from({length:N},()=>new Float64Array(N)),g=new Array(N).fill(0);
+  for(const e of E){const{r,J}=row(e,X),ks=Object.keys(J);for(const i of ks){g[i]-=J[i]*r;for(const j of ks)A[i][j]+=J[i]*J[j]}}
+  for(let i=0;i<N;i++)A[i][i]+=l;const d=lin(A,g),Y=X.map((x,i)=>x+d[i]),c2=cost(Y);
+  if(c2<=c+1e-12){const dn=Math.max(...d.map(Math.abs));X=Y;c=c2;l=Math.max(l/5,1e-6);if(dn<1e-4)break}else{l*=8;if(l>1e8)break}}
+ let mis=0;for(const e of E)if(!'peg'.includes(e.t))mis=Math.max(mis,Math.abs(row(e,X).r)*(e.t==='m'?SM:SR));
+ return{X,mis,E}}
+// Einpassen mit Formtreue: die gezeichnete Kontur (room.sk) gibt Richtung, Reihenfolge und Verhältnisse vor,
+// Ungemessenes wandert im Maßstab mit, keine Wand darf umklappen. Danach Feinausgleich nur mit echten Maßen.
+function fit(room){const p=room.pts,n=p.length,sk=room.sk;if(!sk||p.some(q=>!sk[q.id]))return solve(room);
+ const K=p.map(q=>sk[q.id]),d=(a,b)=>hyp(K[a][0]-K[b][0],K[a][1]-K[b][1]);
+ const q=room.ms.map(m=>{const a=idx(p,m.a),b=idx(p,m.b);return a<0||b<0?null:{w:d(a,b),f:m.v/(d(a,b)||1)}}).filter(x=>x&&x.w>0).sort((a,b)=>a.f-b.f);
+ let f=1;if(q.length){let t=q.reduce((s,x)=>s+x.w,0)/2;for(const x of q){f=x.f;if((t-=x.w)<=0)break}}
+ const pre=[];for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){const l=d(a,b);if(l<1e-6)continue;const wall=b===a+1||a===0&&b===n-1,m=wall&&room.ms.find(m=>same(m,p[a].id,p[b].id)),g=m?m.v/l:f,s=(wall?.3:1.5)*l*g;
+  for(const o of[0,1])pre.push({t:'e',a,b,o,v:(K[b][o]-K[a][o])*g,s});
+  if(wall)pre.push({t:'g',a,b,u:[(K[b][0]-K[a][0])/l,(K[b][1]-K[a][1])/l],m:m?m.v*.5:Math.max(2,.12*l*f)})}
+ const S=solve(room,{pre,start:K.flatMap(k=>[k[0]*f,k[1]*f])});const Z=solve(room,{start:S.X});Z.f=f;return Z}
+// Wände, die gegenüber der Zeichnung umgeklappt sind
+function flips(room,X){const p=room.pts,sk=room.sk,n=p.length;if(!sk)return[];const r=[];p.forEach((q,a)=>{const b=(a+1)%n,k=sk[q.id],l=sk[p[b].id];if(k&&l&&(X[2*b]-X[2*a])*(l[0]-k[0])+(X[2*b+1]-X[2*a+1])*(l[1]-k[1])<0&&dist(X,a,b)>1)r.push(a)});return r}
+const dist=(X,a,b)=>hyp(X[2*a]-X[2*b],X[2*a+1]-X[2*b+1]);
+// Bestimmtheit: Gram-Schmidt über die normierten Gleichungen
+const TOL=.05;
+function vec(J,N){const v=new Float64Array(N);let s=0;for(const k in J)s+=J[k]**2;s=Math.sqrt(s)||1;for(const k in J)v[k]=J[k]/s;return v}
+function rest(v,B){const w=Float64Array.from(v);for(let pass=0;pass<2;pass++)for(const b of B){let d=0;for(let i=0;i<w.length;i++)d+=w[i]*b[i];if(d)for(let i=0;i<w.length;i++)w[i]-=d*b[i]}return{w,n:Math.sqrt(w.reduce((s,x)=>s+x*x,0))}}
+function basis(rows,B=[]){B=B.slice();for(const v of rows){const{w,n}=rest(v,B);if(n>TOL)B.push(w.map(x=>x/n))}return B}
+const lineRow=(X,a,b)=>vec(row({t:'m',a,b,v:0},X).J,X.length);
+function inside(P,x,y){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>y)!==(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c}
+const cr=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+const cross=(a,b,c,d)=>{const e=1,f=(x,y)=>(x>e&&y<-e)||(x<-e&&y>e);return f(cr(a,b,c),cr(a,b,d))&&f(cr(c,d,a),cr(c,d,b))};
+const poly=X=>{const P=[];for(let i=0;i<X.length;i+=2)P.push([X[i],X[i+1]]);return P};
+function visible(P,a,b){const n=P.length;for(let i=0;i<n;i++){const j=(i+1)%n;if(i===a||i===b||j===a||j===b)continue;if(cross(P[a],P[b],P[i],P[j]))return false}
+ for(let t=.04;t<1;t+=.04)if(!inside(P,P[a][0]+(P[b][0]-P[a][0])*t+.013,P[a][1]+(P[b][1]-P[a][1])*t+.017))return false;return true}
+function selfCross(P){const n=P.length;for(let i=0;i<n;i++)for(let j=i+2;j<n;j++)if(!(i===0&&j===n-1)&&cross(P[i],P[(i+1)%n],P[j],P[(j+1)%n]))return[i,j];return null}
+const area=P=>P.reduce((s,p,i)=>{const q=P[(i+1)%P.length];return s+p[0]*q[1]-q[0]*p[1]},0)/2;
+const tol=v=>Math.max(1.5,v*.005);
+function analyse(room,skipped=new Set()){
+ const p=room.pts,n=p.length,N=2*n,S=solve(room),X=S.X,P=poly(X),key=(a,b)=>[p[a].id,p[b].id].sort().join('|');
+ const rows=S.E.map(e=>({e,v:vec(row(e,X).J,N)})),B=basis(rows.map(r=>r.v)),axis=(room.rules||[]).some(g=>g.t!=='l'),missing=2*n-(axis?2:3)-B.length;
+ const has=(a,b)=>room.ms.some(m=>same(m,p[a].id,p[b].id));
+ const walls=p.map((q,i)=>{const j=(i+1)%n,m=room.ms.find(m=>same(m,q.id,p[j].id));return{a:i,b:j,m,len:dist(X,i,j),fix:!!m||rest(lineRow(X,i,j),B).n<=TOL}});
+ // Vorschlag für die nächste Messung
+ let next=null;const free=w=>!has(w.a,w.b)&&!skipped.has(key(w.a,w.b));
+ const diags=[];for(let a=0;a<n;a++)for(let b=a+2;b<n;b++)if(!(a===0&&b===n-1)&&free({a,b})&&visible(P,a,b))diags.push({a,b,len:dist(X,a,b)});
+ const last=room.ms.length?walls.findIndex(w=>{const m=room.ms[room.ms.length-1];return same(m,p[w.a].id,p[w.b].id)}):-1,L0=last>=0?last+1:walls.reduce((s,w)=>w.len>walls[s].len?w.a:s,0),reihe=walls.map((_,i)=>walls[(L0+i)%n]);
+ if(missing>0){const w=reihe.find(w=>free(w)&&rest(lineRow(X,w.a,w.b),B).n>.15);if(w)next={a:w.a,b:w.b,why:'fehlt'};
+  else if(!walls.some(w=>!w.m&&!w.fix&&skipped.has(key(w.a,w.b)))){let best=.1;for(const d of diags){const g=rest(lineRow(X,d.a,d.b),B).n;if(g>best){best=g;next={a:d.a,b:d.b,why:'diag'}}}}}
+ // Welche Maße sind durch andere abgesichert?
+ const ver=rows.map((r,i)=>r.e.t==='m'&&rest(r.v,basis(rows.filter((_,j)=>j!==i).map(q=>q.v))).n<=TOL);
+ const checked=new Set(rows.filter((r,i)=>ver[i]).map(r=>r.e.k)),open=room.ms.map((m,k)=>k).filter(k=>!checked.has(k));
+ const nd=room.ms.filter(m=>{const a=idx(p,m.a),b=idx(p,m.b),d=Math.abs(a-b);if(d===1||d===n-1||a<0||b<0)return false;const j=(a+1)%n,w=Math.atan2(P[j][1]-P[a][1],P[j][0]-P[a][0])-Math.atan2(P[b][1]-P[a][1],P[b][0]-P[a][0]);return Math.abs(Math.sin(2*w))>.25}).length;
+ // nur eine wirklich schräge Diagonale prüft angenommene rechte Winkel
+ let control=missing<=0&&(open.length>0||nd===0&&(p.some(q=>q.r)||axis));
+ if(control&&!next){const w=reihe.find(free);if(w&&open.length)next={a:w.a,b:w.b,why:'kontrolle'};else{const D=diags.filter(d=>{const j=(d.a+1)%n,w=Math.atan2(P[j][1]-P[d.a][1],P[j][0]-P[d.a][0])-Math.atan2(P[d.b][1]-P[d.a][1],P[d.b][0]-P[d.a][0]);return Math.abs(Math.sin(2*w))>.25}).sort((a,b)=>b.len-a.len);if(D.length)next={a:D[0].a,b:D[0].b,why:'kontrolle'};else control=false}}
+ // Widersprüche
+ const conf=[];let angles=false;
+ const loo=room.ms.map((m,k)=>{if(!checked.has(k))return null;const T=solve(room,{skipM:k});return{k,exp:dist(T.X,idx(p,m.a),idx(p,m.b)),mis:T.mis}});
+ const bad=S.mis>1.2||loo.some(l=>l&&Math.abs(l.exp-room.ms[l.k].v)>tol(room.ms[l.k].v));
+ let several=false;const rules=[];
+ if(bad){for(const l of loo)if(l&&l.mis<.6&&Math.abs(l.exp-room.ms[l.k].v)>1)conf.push(l);
+  if(room.pts.some(q=>q.r)&&solve(room,{noR:true}).mis<.6)angles='r';else if((room.rules||[]).length&&solve(room,{noR:true,noG:true}).mis<.6)angles='all';
+  (room.rules||[]).forEach((g,k)=>{if(solve(room,{skipG:k}).mis<.6)rules.push(k)});if(!conf.length&&!angles&&!rules.length)several=true;conf.sort((a,b)=>a.mis-b.mis)}
+ const x0=selfCross(P),x=missing<=0?x0:null;
+ const fl=flips(room,X);
+ return{X,P,flip:fl,mis:S.mis,missing,next,walls,checked,open,control,bad,conf,angles,rules,several,cross:x,lap:!!x0&&!x,area:Math.abs(area(P))/1e4,done:missing<=0&&!bad&&!x&&!fl.length}}
+// Prüft einen neuen Wert sofort gegen alle übrigen Maße
+function test(room,a,b,v){const ms=room.ms.filter(m=>!same(m,a,b)),base={...room,ms},ia=idx(room.pts,a),ib=idx(room.pts,b),S=solve(base);
+ const B=basis(S.E.map(e=>vec(row(e,S.X).J,S.X.length))),known=rest(lineRow(S.X,ia,ib),B).n<=TOL,exp=dist(S.X,ia,ib);
+ if(known)return{known,exp,ok:Math.abs(exp-v)<=tol(v)};
+ const T=solve({...base,ms:[...ms,{a,b,v}]}),before=S.mis>1.2;return{known,ok:before||T.mis<=1.2,exp:null}}
+return{solve,fit,flips,analyse,test,dist,same,idx,area,poly,inside,visible,selfCross}})();
+if(typeof module!=='undefined')module.exports=Solver;
