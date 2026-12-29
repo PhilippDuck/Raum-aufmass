@@ -4,6 +4,8 @@
 const Haus=(()=>{
 const hyp=Math.hypot;
 function anker(r,k,o){const e=k==='wand'?{a:o,d:0,w:0}:r.ops.find(x=>x.id===o);if(!e)return null;const i=r.pts.findIndex(p=>p.id===e.a);if(i<0)return null;
+ if(k==='treppe'){// Mitte der Wendeseite, unabhängig davon, an welcher Wand die Treppe eingetragen wurde
+  const p=r.pts[i],q=r.pts[(i+1)%r.pts.length],g=Math.atan2(q.y-p.y,q.x-p.x),B=e.w,T=e.len||B*1.4,[S,D]=[[B/2,0],[T,B/2],[B/2,T],[0,B/2]][e.rot||0],m=auf({x:p.x,y:p.y,g},(e.d||0)+S,(e.e||0)+D);return{x:m.x,y:m.y,g:g+(e.rot||0)*Math.PI/2,w:B}}
  const p=r.pts[i],q=r.pts[(i+1)%r.pts.length],l=hyp(q.x-p.x,q.y-p.y)||1,s=(e.d||0)+(e.w||0)/2;return{x:p.x+(q.x-p.x)*s/l,y:p.y+(q.y-p.y)*s/l,g:Math.atan2(q.y-p.y,q.x-p.x),w:e.w||0}}
 const auf=(T,x,y)=>({x:T.x+x*Math.cos(T.g)-y*Math.sin(T.g),y:T.y+x*Math.sin(T.g)+y*Math.cos(T.g)});
 const norm=g=>Math.atan2(Math.sin(g),Math.cos(g));
