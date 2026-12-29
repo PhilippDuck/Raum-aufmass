@@ -1,6 +1,6 @@
 // Ausgleichsrechnung für Raum-Aufmaße. Längen in cm, y zeigt nach unten, Ecken im Uhrzeigersinn.
 // room = {pts:[{id,x,y,r}], ms:[{a,b,v}], rules:[{id,t:'h'|'v'|'l',p:[ids]}]}  h waagerecht, v senkrecht, l in einer Flucht (p[2] auf p[0]-p[1])
-//  r = rechter Winkel angenommen
+//  {t:'g', p:[a1,b1,a2,b2,...]} Strecken gleich lang;  r = rechter Winkel angenommen
 const Solver=(()=>{
 const SM=.5,SR=.5; // Standardabweichung Messung / rechter Winkel (seitliche Abweichung am kürzeren Schenkel)
 const hyp=Math.hypot,idx=(p,id)=>p.findIndex(q=>q.id===id);
@@ -8,11 +8,12 @@ const same=(m,a,b)=>(m.a===a&&m.b===b)||(m.a===b&&m.b===a);
 function eqs(room,o={}){const p=room.pts,n=p.length,E=[];
  room.ms.forEach((m,k)=>{if(k!==o.skipM){const a=idx(p,m.a),b=idx(p,m.b);if(a>=0&&b>=0&&a!==b)E.push({t:'m',a,b,v:m.v,k})}});
  if(!o.noR)p.forEach((q,i)=>{if(q.r&&i!==o.skipR)E.push({t:'r',i,a:(i+n-1)%n,b:(i+1)%n})});
- if(!o.noG)(room.rules||[]).forEach((g,k)=>{if(k===o.skipG)return;const q=g.p.map(id=>idx(p,id));if(q.every(i=>i>=0))E.push({t:g.t,k,a:q[0],b:q[1],i:q[2]??q[0]})});
+ if(!o.noG)(room.rules||[]).forEach((g,k)=>{if(k===o.skipG)return;const q=g.p.map(id=>idx(p,id));if(g.t==='g'){for(let j=2;j+1<q.length;j+=2)if(q[0]>=0&&q[1]>=0&&q[j]>=0&&q[j+1]>=0)E.push({t:'=',k,a:q[0],b:q[1],c:q[j],d:q[j+1]});return}if(q.every(i=>i>=0))E.push({t:g.t,k,a:q[0],b:q[1],i:q[2]??q[0]})});
  if(o.pin)E.push({t:'p',c:2*o.pin.i,v:o.pin.x},{t:'p',c:2*o.pin.i+1,v:o.pin.y});
  if(o.pre)E.push(...o.pre);return E}
 function row(e,X){const J={};let r;
  if(e.t==='m'){const dx=X[2*e.a]-X[2*e.b],dy=X[2*e.a+1]-X[2*e.b+1],d=hyp(dx,dy)||1e-6;r=(d-e.v)/SM;J[2*e.a]=dx/d/SM;J[2*e.a+1]=dy/d/SM;J[2*e.b]=-dx/d/SM;J[2*e.b+1]=-dy/d/SM}
+ else if(e.t==='='){const f=(a,b,z)=>{const dx=X[2*a]-X[2*b],dy=X[2*a+1]-X[2*b+1],d=hyp(dx,dy)||1e-6;for(const[i,v]of[[2*a,dx/d],[2*a+1,dy/d],[2*b,-dx/d],[2*b+1,-dy/d]])J[i]=(J[i]||0)+z*v/SR;return d};r=(f(e.a,e.b,1)-f(e.c,e.d,-1))/SR}
  else if(e.t==='e'){r=(X[2*e.b+e.o]-X[2*e.a+e.o]-e.v)/e.s;J[2*e.b+e.o]=1/e.s;J[2*e.a+e.o]=-1/e.s}
  else if(e.t==='g'){const d=e.m-((X[2*e.b]-X[2*e.a])*e.u[0]+(X[2*e.b+1]-X[2*e.a+1])*e.u[1]);if(d>0){r=d/2;J[2*e.b]=-e.u[0]/2;J[2*e.b+1]=-e.u[1]/2;J[2*e.a]=e.u[0]/2;J[2*e.a+1]=e.u[1]/2}else r=0}
  else if(e.t==='p'){const w=e.s||3;r=(X[e.c]-e.v)/w;J[e.c]=1/w}
@@ -62,7 +63,7 @@ const area=P=>P.reduce((s,p,i)=>{const q=P[(i+1)%P.length];return s+p[0]*q[1]-q[
 const tol=v=>Math.max(1.5,v*.005);
 function analyse(room,skipped=new Set()){
  const p=room.pts,n=p.length,N=2*n,S=solve(room),X=S.X,P=poly(X),key=(a,b)=>[p[a].id,p[b].id].sort().join('|');
- const rows=S.E.map(e=>({e,v:vec(row(e,X).J,N)})),B=basis(rows.map(r=>r.v)),axis=(room.rules||[]).some(g=>g.t!=='l'),missing=2*n-(axis?2:3)-B.length;
+ const rows=S.E.map(e=>({e,v:vec(row(e,X).J,N)})),B=basis(rows.map(r=>r.v)),axis=(room.rules||[]).some(g=>g.t==='h'||g.t==='v'),missing=2*n-(axis?2:3)-B.length;
  const has=(a,b)=>room.ms.some(m=>same(m,p[a].id,p[b].id));
  const walls=p.map((q,i)=>{const j=(i+1)%n,m=room.ms.find(m=>same(m,q.id,p[j].id));return{a:i,b:j,m,len:dist(X,i,j),fix:!!m||rest(lineRow(X,i,j),B).n<=TOL}});
  // Vorschlag für die nächste Messung
